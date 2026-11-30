@@ -58,6 +58,7 @@ import BanLat.Dual
 import BanLat.Examples.C0.Basic
 import BanLat.Examples.CofK.Basic
 import BanLat.Examples.CofK.Borsuk
+import BanLat.Examples.CofK.Center
 import BanLat.Examples.CofK.Complex
 import BanLat.Examples.CofK.Dual
 import BanLat.Examples.CofK.FunctionalCalculus
@@ -126,8 +127,10 @@ import BanLat.Operators.Extension.Kantorovich
 import BanLat.Operators.Extension.OrderContinuous
 import BanLat.Operators.Extension.PositiveFunctional
 import BanLat.Operators.Hom
+import BanLat.Operators.IdealCenter
 import BanLat.Operators.OrderBounded
 import BanLat.Operators.OrderContinuous
+import BanLat.Operators.Orthomorphism
 import BanLat.Operators.Positive
 import BanLat.Operators.Regular
 import BanLat.Operators.RieszKantorovich
