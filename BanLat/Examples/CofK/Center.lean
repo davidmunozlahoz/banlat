@@ -10,8 +10,8 @@ import BanLat.Operators.IdealCenter
 
 On a compact space, central operators on the vector lattice of real-valued continuous
 functions are precisely multiplication by continuous functions. The multiplier is the
-image of the constant function `1`, and positivity corresponds to a nonnegative multiplier.
-Every central idempotent is a band projection.
+image of the constant function `1` by the operator, and positivity corresponds to a nonnegative
+multiplier. Every central idempotent is a band projection.
 -/
 
 namespace ContinuousMap
@@ -33,7 +33,8 @@ theorem mulLeft_nonneg_iff (f : C(K, ℝ)) : 0 ≤ LinearMap.mulLeft ℝ f ↔ 0
         (Positive.zero_le_iff.mp h) 1 (fun _ ↦ zero_le_one)
   · exact fun hf ↦ Positive.zero_le_iff.mpr fun g hg t ↦ mul_nonneg (hf t) (hg t)
 
-/-- A central operator on continuous functions is multiplication by its value at `1`. -/
+/-- A central operator on the space of continuous functions `C(K, ℝ)` coincides with multiplication
+by its value at `1`. -/
 theorem eq_mulLeft_of_isCentralOperator {T : C(K, ℝ) →ₗ[ℝ] C(K, ℝ)}
     (hT : IsCentralOperator T) : T = LinearMap.mulLeft ℝ (T 1) := by
   obtain ⟨c, _, hc⟩ := isCentralOperator_iff_exists_abs_le.mp hT
@@ -41,7 +42,7 @@ theorem eq_mulLeft_of_isCentralOperator {T : C(K, ℝ) →ₗ[ℝ] C(K, ℝ)}
   have h := apply_eq_zero_of_abs_le hc (f := f - f t • 1) (t := t) (by simp)
   simpa [map_sub, map_smul, sub_eq_zero, mul_comm] using h
 
-/-- Multiplication by a continuous function on a compact space is central. -/
+/-- Multiplication by a continuous function on a compact space is a central operator. -/
 theorem isCentralOperator_mulLeft [CompactSpace K] (f : C(K, ℝ)) :
     IsCentralOperator (LinearMap.mulLeft ℝ f) := by
   refine isCentralOperator_iff_exists_abs_le.mpr ⟨‖f‖, norm_nonneg f, fun g t ↦ ?_⟩
@@ -49,8 +50,8 @@ theorem isCentralOperator_mulLeft [CompactSpace K] (f : C(K, ℝ)) :
   simpa only [abs_mul, Real.norm_eq_abs] using
     mul_le_mul_of_nonneg_right (norm_coe_le_norm f t) (abs_nonneg (g t))
 
-/-- On a compact space, an operator is central exactly when it is multiplication
-by its value at the constant function `1`. -/
+/-- On a space of continuous functions on a compact space, an operator is central exactly when it
+is multiplication by its value at the constant function `1`. -/
 theorem isCentralOperator_iff_eq_mulLeft [CompactSpace K]
     (T : C(K, ℝ) →ₗ[ℝ] C(K, ℝ)) :
     IsCentralOperator T ↔ T = LinearMap.mulLeft ℝ (T 1) :=

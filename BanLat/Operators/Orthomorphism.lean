@@ -8,7 +8,7 @@ import BanLat.Substructures.Band.BandProjection.PPP
 /-!
 # Orthomorphisms
 
-An orthomorphism is an order-bounded linear operator that preserves every band.
+An orthomorphism is an order-bounded band-preserving linear operator.
 Band-preserving operators commute with band projections, and the converse holds
 in spaces with the projection property, including Dedekind complete vector lattices.
 Orthomorphisms are closed under the linear operations and composition.
@@ -17,50 +17,50 @@ Orthomorphisms are closed under the linear operations and composition.
 variable {X : Type*} [AddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
   [VectorLattice X]
 
-/-- A linear operator preserves bands if it maps every band into itself. -/
+/-- A linear operator is band-preserving if it maps every band into itself. -/
 def IsBandPreserving (T : X →ₗ[ℝ] X) : Prop :=
   ∀ (B : Band X) (x : X), x ∈ B → T x ∈ B
 
-/-- An orthomorphism is an order-bounded linear operator that preserves every band. -/
+/-- An orthomorphism is an order-bounded band-preserving linear operator. -/
 def IsOrthomorphism (T : X →ₗ[ℝ] X) : Prop :=
   IsOrderBounded T ∧ IsBandPreserving T
 
 namespace IsBandPreserving
 
-/-- The identity operator preserves every band. -/
+/-- The identity operator is band-preserving. -/
 theorem id : IsBandPreserving (LinearMap.id : X →ₗ[ℝ] X) :=
   fun _ _ hx ↦ hx
 
-/-- The zero operator preserves every band. -/
+/-- The zero operator is band-preserving. -/
 theorem zero : IsBandPreserving (0 : X →ₗ[ℝ] X) :=
   fun B _ _ ↦ B.toSubmodule.zero_mem
 
-/-- The sum of band-preserving operators preserves every band. -/
+/-- The sum of band-preserving operators is band-preserving. -/
 theorem add {S T : X →ₗ[ℝ] X} (hS : IsBandPreserving S) (hT : IsBandPreserving T) :
     IsBandPreserving (S + T) :=
   fun B x hx ↦ B.toSubmodule.add_mem (hS B x hx) (hT B x hx)
 
-/-- The negation of a band-preserving operator preserves every band. -/
+/-- The negation of a band-preserving operator is band-preserving. -/
 theorem neg {T : X →ₗ[ℝ] X} (hT : IsBandPreserving T) : IsBandPreserving (-T) :=
   fun B x hx ↦ B.toSubmodule.neg_mem (hT B x hx)
 
-/-- The difference of band-preserving operators preserves every band. -/
+/-- The difference of band-preserving operators is band-preserving. -/
 theorem sub {S T : X →ₗ[ℝ] X} (hS : IsBandPreserving S) (hT : IsBandPreserving T) :
     IsBandPreserving (S - T) :=
   fun B x hx ↦ B.toSubmodule.sub_mem (hS B x hx) (hT B x hx)
 
-/-- Every real scalar multiple of a band-preserving operator preserves every band. -/
+/-- Every real scalar multiple of a band-preserving operator is band-preserving. -/
 theorem smul {T : X →ₗ[ℝ] X} (hT : IsBandPreserving T) (r : ℝ) :
     IsBandPreserving (r • T) :=
   fun B x hx ↦ B.toSubmodule.smul_mem r (hT B x hx)
 
-/-- The composition of band-preserving operators preserves every band. -/
+/-- The composition of band-preserving operators is band-preserving. -/
 theorem comp {S T : X →ₗ[ℝ] X} (hS : IsBandPreserving S) (hT : IsBandPreserving T) :
     IsBandPreserving (S ∘ₗ T) :=
   fun B x hx ↦ hS B (T x) (hT B x hx)
 
-/-- A band-preserving operator sends a vector to a vector disjoint from everything
-disjoint from the original vector. -/
+/-- If `T` is a band-preserving operator, and `x, y` are disjoint, then `T x` and `y` are
+disjoint. -/
 theorem isVLDisjoint {T : X →ₗ[ℝ] X} (hT : IsBandPreserving T) {x y : X}
     (hxy : IsVLDisjoint x y) : IsVLDisjoint (T x) y :=
   hT (Band.disjointComplement ({y} : Set X)) x
@@ -80,8 +80,8 @@ theorem commute_bandProjection {T : X →ₗ[ℝ] X} (hT : IsBandPreserving T)
 
 end IsBandPreserving
 
-/-- In an Archimedean vector lattice, preservation of every band is equivalent
-to preserving disjointness from each fixed vector. -/
+/-- In an Archimedean vector lattice, an operator is band-preserving if and only if it preserves
+disjointness from each fixed vector. -/
 theorem isBandPreserving_iff_isVLDisjoint [IsVLArchimedean X] (T : X →ₗ[ℝ] X) :
     IsBandPreserving T ↔ ∀ x y : X, IsVLDisjoint x y → IsVLDisjoint (T x) y := by
   refine ⟨fun hT _ _ hxy ↦ hT.isVLDisjoint hxy, ?_⟩
@@ -90,8 +90,8 @@ theorem isBandPreserving_iff_isVLDisjoint [IsVLArchimedean X] (T : X →ₗ[ℝ]
     (show T x ∈ ((B : Set X)ᵈ)ᵈ from
       fun y hy ↦ hT x y (isVLDisjoint_comm.mp (hy x hx))))
 
-/-- In a space with the projection property, preserving bands is equivalent to commuting
-with every band projection. This applies in particular to Dedekind complete vector lattices. -/
+/-- In a space with the projection property, an operator is band-preserving if and only if it
+commutes with every band projection. -/
 theorem isBandPreserving_iff_commute_bandProjection [HasProjectionProperty X]
     (T : X →ₗ[ℝ] X) :
     IsBandPreserving T ↔ ∀ B : ProjectionBand X,

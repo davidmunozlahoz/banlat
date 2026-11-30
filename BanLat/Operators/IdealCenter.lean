@@ -41,8 +41,7 @@ private lemma abs_apply_le_smul_abs_of_bounds {T : X →ₗ[ℝ] X} {c : ℝ}
   simpa only [← sub_eq_add_neg, ← map_sub, posPart_sub_negPart, ← smul_add,
     posPart_add_negPart] using hsum
 
-/-- Centrality is equivalent to a uniform pointwise bound by the absolute value
-of the argument. -/
+/-- An operator `T` is central if and only if `|T x| ≤ c • |x|` for some `c ≥ 0` and all `x`. -/
 theorem isCentralOperator_iff_exists_abs_le {T : X →ₗ[ℝ] X} :
     IsCentralOperator T ↔ ∃ c : ℝ, 0 ≤ c ∧ ∀ x : X, |T x| ≤ c • |x| := by
   refine ⟨fun ⟨c, hc, hlo, hhi⟩ ↦ ⟨c, hc, abs_apply_le_smul_abs_of_bounds hlo hhi⟩,
@@ -68,7 +67,7 @@ theorem map_mem_orderIdeal {T : X →ₗ[ℝ] X} (hT : IsCentralOperator T)
   exact J.mem_of_abs_mem (J.solid (J.toSubmodule.smul_mem c (J.abs_mem hx))
     (abs_nonneg (T x)) (h x))
 
-/-- Every central operator preserves all bands. -/
+/-- Every central operator is band-preserving. -/
 theorem isBandPreserving {T : X →ₗ[ℝ] X} (hT : IsCentralOperator T) :
     IsBandPreserving T :=
   fun B _ hx ↦ hT.map_mem_orderIdeal B.toOrderIdeal hx
@@ -78,12 +77,12 @@ theorem isOrthomorphism {T : X →ₗ[ℝ] X} (hT : IsCentralOperator T) :
     IsOrthomorphism T :=
   ⟨hT.isOrderBounded, hT.isBandPreserving⟩
 
-/-- The identity operator belongs to the ideal center. -/
+/-- The identity operator is a central operator. -/
 theorem id : IsCentralOperator (LinearMap.id : X →ₗ[ℝ] X) :=
   isCentralOperator_iff_exists_abs_le.mpr
     ⟨1, zero_le_one, fun x ↦ by simp only [LinearMap.id_apply, one_smul, le_refl]⟩
 
-/-- The zero operator belongs to the ideal center. -/
+/-- The zero operator is a central operator. -/
 theorem zero : IsCentralOperator (0 : X →ₗ[ℝ] X) :=
   isCentralOperator_iff_exists_abs_le.mpr
     ⟨0, le_rfl, fun x ↦ by simp only [LinearMap.zero_apply, abs_zero, zero_smul, le_refl]⟩
@@ -135,7 +134,7 @@ theorem isCentralOperator_of_nonneg_of_le_smul_id {T : X →ₗ[ℝ] X} {c : ℝ
   ⟨c, hc, Positive.le_iff.mpr (fun x hx ↦
     (neg_nonpos.mpr (smul_nonneg hc hx)).trans (Positive.zero_le_iff.mp hT x hx)), hbound⟩
 
-/-- Every band projection belongs to the ideal center. -/
+/-- Every band projection is a central operator. -/
 theorem ProjectionBand.bandProjection_isCentralOperator (B : ProjectionBand X) :
     IsCentralOperator B.bandProjection :=
   isCentralOperator_of_nonneg_of_le_smul_id zero_le_one B.bandProjection_nonneg
@@ -151,7 +150,7 @@ def idealCenter (X : Type*) [AddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
     simpa only [Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id, Set.mem_ofPred_eq] using
       (IsCentralOperator.id (X := X)).smul r
 
-/-- Membership in the ideal center means centrality of the underlying linear map. -/
+/-- An operator is in the ideal center if and only if it is central. -/
 @[simp]
 theorem mem_idealCenter {T : Module.End ℝ X} : T ∈ idealCenter X ↔ IsCentralOperator T :=
   Iff.rfl
