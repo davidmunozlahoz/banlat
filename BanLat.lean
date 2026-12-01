@@ -93,9 +93,8 @@ import BanLat.Examples.MofK.Decomposition
 import BanLat.Examples.MofK.L1space
 import BanLat.Examples.SignedMeasure.Basic
 import BanLat.Fatou.Basic
-import BanLat.Fatou.DedekindCompletion
 import BanLat.Fatou.Levi
-import BanLat.Fatou.OrderContinuous
+import BanLat.Fatou.Nakano
 import BanLat.Free.Comparison
 import BanLat.Free.FBL
 import BanLat.Free.FBLp

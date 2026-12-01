@@ -3,13 +3,15 @@ Authors: Pedro Tradacete
 -/
 
 import BanLat.Normed
+import BanLat.OrderContinuous.Basic
 
 /-!
-# Fatou and Nakano norms
+# Fatou norms
 
-A lattice norm is Fatou when every directed positive set which has a supremum, the norm of the
-supremum is the supremum of the norms. The weak Fatou version allows a the norm of the suprema to
-be bounded by a fixed factor times the supremum of the norms.
+A lattice norm is Fatou when, for every directed positive set which has a supremum, the norm of
+the supremum is the supremum of the norms. The weak Fatou version allows the norm of the supremum
+to be bounded by a fixed factor times the supremum of the norms. Every order continuous lattice
+norm has the Fatou property.
 -/
 
 open Set
@@ -32,24 +34,6 @@ class IsWeakFatouNorm (X : Type u) [NormedAddCommGroup X] [Lattice X]
     s.Nonempty → DirectedOn (· ≤ ·) s → (∀ y ∈ s, 0 ≤ y) → IsLUB s x →
       (∀ y ∈ s, ‖y‖ ≤ r) → ‖x‖ ≤ K * r
 
-/-- A lattice norm is Nakano when directed positive order-bounded sets have upper bounds
-with norm arbitrarily close to the supremum of the norms. -/
-class IsNakanoNorm (X : Type u) [NormedAddCommGroup X] [Lattice X]
-    [IsOrderedAddMonoid X] [NormedVectorLattice X] : Prop where
-  exists_upperBound : ∀ {s : Set X} {r : ℝ},
-    s.Nonempty → DirectedOn (· ≤ ·) s → (∀ y ∈ s, 0 ≤ y) → BddAbove s →
-      (∀ y ∈ s, ‖y‖ ≤ r) → ∀ {ε : ℝ}, 0 < ε →
-        ∃ x : X, 0 ≤ x ∧ x ∈ upperBounds s ∧ ‖x‖ ≤ r + ε
-
-/-- A lattice norm is weakly Nakano when there is some `K ≥ 1` such that directed positive
-order-bounded sets have upper bounds with norm at most `K` times the supremum of the norms. -/
-class IsWeakNakanoNorm (X : Type u) [NormedAddCommGroup X] [Lattice X]
-    [IsOrderedAddMonoid X] [NormedVectorLattice X] : Prop where
-  exists_bound : ∃ K : ℝ, 1 ≤ K ∧ ∀ {s : Set X} {r : ℝ},
-    s.Nonempty → DirectedOn (· ≤ ·) s → (∀ y ∈ s, 0 ≤ y) → BddAbove s →
-      (∀ y ∈ s, ‖y‖ ≤ r) → ∀ {ε : ℝ}, 0 < ε →
-        ∃ x : X, 0 ≤ x ∧ x ∈ upperBounds s ∧ ‖x‖ ≤ K * r + ε
-
 variable {X : Type u} [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
   [NormedVectorLattice X]
 
@@ -69,8 +53,14 @@ instance (priority := 100) IsFatouNorm.toIsWeakFatouNorm [IsFatouNorm X] :
   exists_bound := ⟨1, le_rfl, fun hne hdir hpos hx hr ↦ by
     simpa using IsFatouNorm.norm_le_of_isLUB hne hdir hpos hx hr⟩
 
-/-- Every Nakano norm is weakly Nakano with factor one. -/
-instance (priority := 100) IsNakanoNorm.toIsWeakNakanoNorm [IsNakanoNorm X] :
-    IsWeakNakanoNorm X where
-  exists_bound := ⟨1, le_rfl, fun {s} {r} hne hdir hpos hb hr {ε} hε ↦ by
-    simpa using IsNakanoNorm.exists_upperBound hne hdir hpos hb hr hε⟩
+/-- Every order continuous lattice norm has the Fatou property. -/
+instance (priority := 100) IsOrderContinuousNorm.toIsFatouNorm [IsOrderContinuousNorm X] :
+    IsFatouNorm X where
+  norm_le_of_isLUB {s} {x} {r} hne hdir _ hx hr := by
+    let : Nonempty s := hne.to_subtype
+    let : IsDirected s (· ≤ ·) := ⟨hdir.directed_val⟩
+    exact le_of_tendsto'
+      (tendsto_of_orderConvergesTo_of_isOrderContinuousNorm
+        (orderConvergesTo_of_monotone_isLUB (u := ((↑) : s → X))
+          (fun _ _ h ↦ h) (Subtype.range_coe.symm ▸ hx))).norm
+      (fun y ↦ hr y y.property)

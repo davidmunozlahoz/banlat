@@ -6,15 +6,53 @@ import BanLat.DedekindCompletion.Banach
 import BanLat.Fatou.Basic
 
 /-!
-# Nakano norms and Dedekind completion
+# Nakano norms
 
-The original norm has the Nakano property precisely when the canonical upper norm on its
+A lattice norm is Nakano when directed positive order-bounded sets have upper bounds with norm
+arbitrarily close to the supremum of the norms. The weak Nakano version allows the norm of the
+upper bounds to be controlled by a fixed factor times the supremum of the norms. The original
+norm of a Banach lattice has the Nakano property precisely when the canonical upper norm on its
 Dedekind completion has the Fatou property.
 -/
 
-noncomputable section
-
 open Set
+
+universe u
+
+/-- A lattice norm is Nakano when directed positive order-bounded sets have upper bounds
+with norm arbitrarily close to the supremum of the norms. -/
+class IsNakanoNorm (X : Type u) [NormedAddCommGroup X] [Lattice X]
+    [IsOrderedAddMonoid X] [NormedVectorLattice X] : Prop where
+  exists_upperBound : ∀ {s : Set X} {r : ℝ},
+    s.Nonempty → DirectedOn (· ≤ ·) s → (∀ y ∈ s, 0 ≤ y) → BddAbove s →
+      (∀ y ∈ s, ‖y‖ ≤ r) → ∀ {ε : ℝ}, 0 < ε →
+        ∃ x : X, 0 ≤ x ∧ x ∈ upperBounds s ∧ ‖x‖ ≤ r + ε
+
+/-- A lattice norm is weakly Nakano when there is some `K ≥ 1` such that directed positive
+order-bounded sets have upper bounds with norm at most `K` times the supremum of the norms. -/
+class IsWeakNakanoNorm (X : Type u) [NormedAddCommGroup X] [Lattice X]
+    [IsOrderedAddMonoid X] [NormedVectorLattice X] : Prop where
+  exists_bound : ∃ K : ℝ, 1 ≤ K ∧ ∀ {s : Set X} {r : ℝ},
+    s.Nonempty → DirectedOn (· ≤ ·) s → (∀ y ∈ s, 0 ≤ y) → BddAbove s →
+      (∀ y ∈ s, ‖y‖ ≤ r) → ∀ {ε : ℝ}, 0 < ε →
+        ∃ x : X, 0 ≤ x ∧ x ∈ upperBounds s ∧ ‖x‖ ≤ K * r + ε
+
+section
+
+variable {X : Type u} [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
+  [NormedVectorLattice X]
+
+/-- Every Nakano norm is weakly Nakano with factor one. -/
+instance (priority := 100) IsNakanoNorm.toIsWeakNakanoNorm [IsNakanoNorm X] :
+    IsWeakNakanoNorm X where
+  exists_bound := ⟨1, le_rfl, fun {s} {r} hne hdir hpos hb hr {ε} hε ↦ by
+    simpa using IsNakanoNorm.exists_upperBound hne hdir hpos hb hr hε⟩
+
+end
+
+/-! ### Nakano norms and the Dedekind completion -/
+
+noncomputable section
 
 namespace DedekindCompletion
 
@@ -108,3 +146,5 @@ theorem isNakanoNorm_iff_isFatouNorm (D : DedekindCompletion X) :
   ⟨fun h ↦ letI := h; completion_fatou D, fun h ↦ letI := h; original_nakano D⟩
 
 end DedekindCompletion
+
+end
