@@ -49,6 +49,7 @@ import BanLat.ComplexBanachLattice.Modulus.FunctionalCalculus
 import BanLat.Convergences.Order
 import BanLat.Convergences.SigmaOrder
 import BanLat.Convergences.Uniform
+import BanLat.ConvexConcaveDuality
 import BanLat.CountableSupProperty
 import BanLat.DedekindCompletion.Banach
 import BanLat.DedekindCompletion.Construction
@@ -110,6 +111,9 @@ import BanLat.L1repr.HowItSeats
 import BanLat.L1repr.OrderContinuous
 import BanLat.L1repr.Positive
 import BanLat.LLexpr
+import BanLat.LatticePSum.Basic
+import BanLat.LatticePSum.Dual
+import BanLat.LatticePSum.Holder
 import BanLat.LocallySolid.Basic
 import BanLat.LocallySolid.Completion
 import BanLat.LocallySolid.Lebesgue
@@ -142,9 +146,9 @@ import BanLat.OrderContinuous.OrderIntervalCompactness
 import BanLat.OrderDense
 import BanLat.OrderUnit
 import BanLat.OrderUnit.CountableChainCondition
-import BanLat.PConvexity
-import BanLat.PConvexity.Dual
-import BanLat.PConvexity.Holder
+import BanLat.PConvexity.Basic
+import BanLat.PConvexity.Monotonicity
+import BanLat.PConvexity.Quotient
 import BanLat.Pi
 import BanLat.Preliminaries.ContinuousLinearMap
 import BanLat.Preliminaries.DensityCharacter
@@ -169,8 +173,7 @@ import BanLat.Probability.Distributions.Stable.Moments
 import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
-import BanLat.QConcavity
-import BanLat.QConcavity.Duality
+import BanLat.QConcavity.Basic
 import BanLat.QConcavity.Monotonicity
 import BanLat.QConcavity.Quotient
 import BanLat.QuasiInteriorPoint

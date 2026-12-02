@@ -2,7 +2,8 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.QConcavity.Duality
+import BanLat.ConvexConcaveDuality
+import BanLat.PConvexity.Monotonicity
 
 /-!
 # Monotonicity of concavity exponents
@@ -13,7 +14,7 @@ The proof uses duality and the corresponding monotonicity theorem for convexity.
 
 open scoped ENNReal
 
-/-- Ordered exponents at least one have conjugate exponents in the reverse order.
+/-- Ordered exponents greater or equal to 1 have conjugate exponents in the reverse order.
 The inverse formula includes the conjugate pair consisting of one and infinity. -/
 private lemma exists_holderConjugate_antitone {q r : ℝ≥0∞} (hq : 1 ≤ q) (hqr : q ≤ r) :
     ∃ p s : ℝ≥0∞, q.HolderConjugate p ∧ r.HolderConjugate s ∧ s ≤ p := by

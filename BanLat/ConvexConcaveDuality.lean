@@ -2,8 +2,9 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.QConcavity
-import BanLat.PConvexity.Dual
+import BanLat.PConvexity.Basic
+import BanLat.QConcavity.Basic
+import BanLat.LatticePSum.Dual
 import BanLat.Bidual.Basic
 import BanLat.Preliminaries.PiLpDualPairing
 

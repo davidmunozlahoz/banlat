@@ -2,7 +2,7 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.PConvexity.Holder
+import BanLat.LatticePSum.Holder
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -18,6 +18,9 @@ noncomputable section
 
 variable {p q : ℝ≥0∞} [p.HolderConjugate q]
 
+/-- For conjugate exponents $p,q \in [1,\infty]$ and every $\varepsilon > 0$, there is a finite
+nonempty $A \subseteq B_{\ell_p^n}$ such that
+$(1-\varepsilon)\|b\|_q \le \max_{a \in A}\sum_i a_i b_i$ for every $b \in \mathbb{R}^n$. -/
 private lemma exists_finite_scalar_support {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Finset (PiLp p (fun _ : Fin n ↦ ℝ)), ∃ hs : s.Nonempty,
       (∀ a ∈ s, ‖a‖ ≤ 1) ∧ ∀ b : Fin n → ℝ,
@@ -49,6 +52,9 @@ private lemma exists_finite_scalar_support {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
 variable {X : Type*} [NormedAddCommGroup X] [Lattice X]
   [IsOrderedAddMonoid X] [BanachLattice X] [Fact (1 ≤ q)]
 
+/-- For every finite family $x_1,\ldots,x_n \in X$ and $\varepsilon > 0$, there is a finite nonempty
+$A \subseteq B_{\ell_p^n}$ such that $(1-\varepsilon)S_q(x) \le \bigvee_{a \in A}\sum_i a_i x_i$,
+where $S_q(x)$ denotes `latticePSum q x`. -/
 private lemma exists_finite_lattice_support {n : ℕ} (x : Fin n → X) {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Finset (PiLp p (fun _ : Fin n ↦ ℝ)), ∃ hs : s.Nonempty,
       (∀ a ∈ s, ‖a‖ ≤ 1) ∧
@@ -70,6 +76,9 @@ private lemma exists_finite_lattice_support {n : ℕ} (x : Fin n → X) {ε : �
     PosHomFunction.functionalCalculus_coordinate, latticePSum] using
     (PosHomFunction.functionalCalculus x).monotone hfun
 
+/-- For a finite nonempty family $(\varphi_j)_{j \in J} \subseteq X^*$ and $u \ge 0$,
+$(\bigvee_{j \in J}\varphi_j)(u) =
+\sup\{\sum_{j \in J}\varphi_j(u_j) : u_j \ge 0,\ \sum_{j \in J}u_j = u\}$. -/
 private lemma isLUB_finset_sup_dual_apply {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
     (φ : ι → StrongDual ℝ X) {x : X} (hx : 0 ≤ x) :
     IsLUB {w | ∃ y : ι → X, (∀ i ∈ s, 0 ≤ y i) ∧
@@ -82,6 +91,9 @@ private lemma isLUB_finset_sup_dual_apply {ι : Type*} {s : Finset ι} (hs : s.N
 
 variable [Fact (1 ≤ p)]
 
+/-- If $C \ge 0$ and $\sum_i\varphi_i(x_i) \le C\|S_p(x)\|$ for every family $x_1,\ldots,x_n \in X$,
+where $S_p(x)$ denotes `latticePSum p x`, then every finite nonempty $A \subseteq B_{\ell_p^n}$
+satisfies $(\bigvee_{a \in A}\sum_i a_i\varphi_i)(u) \le C\|u\|$ for $u \ge 0$. -/
 private lemma finset_support_apply_le {n : ℕ} (φ : Fin n → StrongDual ℝ X)
     {C : ℝ} (hC : 0 ≤ C)
     (hpair : ∀ x : Fin n → X, ∑ i, φ i (x i) ≤ C * ‖latticePSum p x‖)
@@ -105,6 +117,9 @@ private lemma finset_support_apply_le {n : ℕ} (φ : Fin n → StrongDual ℝ X
         latticePSum_sum_smul_le_sum (p := p) (fun a : s ↦ a.1.ofLp)
           (fun a ↦ hsnorm a.1 a.2) (fun a : s ↦ y a.1) (fun a ↦ hy a.1 a.2)
 
+/-- For $C \ge 0$, if $\sum_i\varphi_i(x_i) \le C\|S_p(x)\|$ for every family
+$x_1,\ldots,x_n \in X$, then $S_q(\varphi)(u) \le C\|u\|$ for every $u \ge 0$,
+where $S_r$ denotes `latticePSum r`. -/
 private lemma latticePSum_dual_apply_le_of_pairing {n : ℕ}
     (φ : Fin n → StrongDual ℝ X) {C : ℝ} (hC : 0 ≤ C)
     (hpair : ∀ x : Fin n → X, ∑ i, φ i (x i) ≤ C * ‖latticePSum p x‖)

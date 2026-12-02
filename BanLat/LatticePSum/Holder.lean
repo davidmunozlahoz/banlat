@@ -2,7 +2,7 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.PConvexity
+import BanLat.LatticePSum.Basic
 import BanLat.Dual
 import BanLat.Preliminaries.PiLpDuality
 import Mathlib.Topology.PartitionOfUnity
@@ -56,8 +56,9 @@ private lemma exists_partition_approximation {K : Type*} [TopologicalSpace K]
     _ ≤ ∑ j : s, ε * ρ j t := Finset.sum_le_sum fun j _ ↦ hbound j
     _ = ε := by rw [← Finset.mul_sum, hsum, mul_one]
 
-/-- If every scalar combination obtained by evaluating a continuous family is a positive
-functional, then applying each functional to its corresponding function has nonnegative sum. -/
+/-- If every scalar combination obtained by evaluating a finite family
+$(f_i) \subseteq C(K,\mathbb{R})$ is a positive functional, then applying each functional to its
+corresponding function has nonnegative sum. -/
 private lemma sum_dual_apply_nonneg {K : Type*} [TopologicalSpace K] [CompactSpace K]
     [T2Space K] {ι : Type*} [Fintype ι] (f : ι → C(K, ℝ))
     (φ : ι → StrongDual ℝ C(K, ℝ)) (hφ : ∀ t, 0 ≤ ∑ i, f i t • φ i) :
@@ -187,8 +188,9 @@ theorem latticePSum_sum_smul_le_sum {ι : Type*} [Fintype ι] {n : ℕ}
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)] [p.HolderConjugate q]
 
 omit [Fact (1 ≤ p)] in
-/-- A scalar combination of a lattice family is dominated by its lattice q-sum
-multiplied by the ℓᵖ norm of the coefficients, for conjugate exponents `p` and `q`. -/
+/-- A linear combination of a finite family $(x_i)_{i < n}$ in a Banach lattice is dominated by its
+lattice q-sum multiplied by the $\ell_p$ norm of the coefficients, for conjugate exponents
+`p` and `q`, including the endpoint pairs `(1, ∞)` and `(∞, 1)`. -/
 theorem sum_smul_le_norm_smul_latticePSum {n : ℕ} (a : Fin n → ℝ) (x : Fin n → X) :
     ∑ i, a i • x i ≤ ‖WithLp.toLp p a‖ • latticePSum q x := by
   let := isUniformlyCompleteVectorLattice_of_banachLattice X

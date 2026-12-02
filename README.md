@@ -63,7 +63,12 @@ A quick overview of the material available in the
   theorem.
 - [`Dual.lean`](https://github.com/davidmunozlahoz/banlat/blob/v4.35.0/BanLat/Dual.lean), [`Bidual.lean`](https://github.com/davidmunozlahoz/banlat/blob/v4.35.0/BanLat/Bidual.lean): order and strong duals,
   and the bidual of a Banach lattice.
-- [`PConvexity.lean`](https://github.com/davidmunozlahoz/banlat/blob/v4.35.0/BanLat/PConvexity.lean): p-convex operators and Banach lattices.
+- [`LatticePSum/`](BanLat/LatticePSum): finite lattice p-sums, lattice Hölder inequalities,
+  and dual lattice-sum estimates.
+- [`PConvexity/`](BanLat/PConvexity), [`QConcavity/`](BanLat/QConcavity): p-convex and q-concave
+  operators and Banach lattices, exponent monotonicity, and quotients by closed order ideals.
+- [`ConvexConcaveDuality.lean`](BanLat/ConvexConcaveDuality.lean): convexity-concavity
+  duality for operators and Banach lattices, with equality of optimal constants.
 
 **Completions and representations.**
 - [`DedekindCompletion/`](https://github.com/davidmunozlahoz/banlat/tree/v4.35.0/BanLat/DedekindCompletion): construction, existence and uniqueness

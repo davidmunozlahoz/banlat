@@ -2,15 +2,20 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.PConvexity
+import BanLat.LatticePSum.Basic
 
 /-!
 # q-concave operators and Banach lattices
 
-For `1 ≤ q ≤ ∞`, an operator `T` from a Banach lattice is q-concave when `(∑_n ∣∣T x_n∣∣^q)^{1/q}`
-is bounded by a fixed multiple of `∣∣ (∑_n |x_n|^q)^{1/q}∣∣`. A Banach lattice is q-concave when
-its identity is q-concave. Closed vector sublattices inherit q-concavity, and every bounded linear
-operator from a Banach lattice is ∞-concave with optimal constant equal to its norm.
+For `1 ≤ q ≤ ∞`, a bounded linear operator from a Banach lattice is q-concave when
+the $\ell_q$ norms of the norms of its images are bounded by a fixed multiple of the
+norms of the corresponding finite lattice q-sums of the inputs.
+Admissible constants are nonnegative, and their infimum is attained for q-concave
+operators. A Banach lattice is q-concave when its identity operator is q-concave.
+The predicate `IsQConcaveWith q C X` records a specified constant, and `qConcavityConstant q X`
+is the optimal constant when `X` is q-concave.
+Closed vector sublattices inherit lattice q-concavity. Every bounded linear operator
+from a Banach lattice is ∞-concave, with optimal constant equal to its operator norm.
 -/
 
 open scoped ENNReal Topology
@@ -22,18 +27,21 @@ variable {X : Type*} [NormedAddCommGroup X] [Lattice X]
   [IsOrderedAddMonoid X] [BanachLattice X]
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- An operator `T` satisfies the q-concavity estimate with constant `C ≥ 0` when
-`(∑_n ∣∣T x_n∣∣^q)^{1/q} ≤ C * ∣∣ (∑_n |x_n|^q)^{1/q}∣∣` for any finite family `(x i)_{i < n}`. -/
+/-- A bounded linear operator satisfies the q-concavity estimate with constant `C ≥ 0`
+when the $\ell_q$ sums of the norms of its images are at most `C` times the norms of
+finite lattice q-sums of the inputs. -/
 def ConcaveWith (C : ℝ) (T : X →L[ℝ] E) : Prop :=
   0 ≤ C ∧ ∀ (n : ℕ) (x : Fin n → X),
     ‖WithLp.toLp q (fun i ↦ ‖T (x i)‖)‖ ≤ C * ‖latticePSum q x‖
 
-/-- An operator from a Banach lattice is q-concave if its q-concavity estimate holds
-with some nonnegative constant. -/
+/-- A bounded linear operator from a Banach lattice is q-concave if it satisfies
+a q-concavity estimate with some nonnegative constant. -/
 def IsQConcaveOp (T : X →L[ℝ] E) : Prop :=
   ∃ C, ConcaveWith q C T
 
-/-- The infimum of the q-concavity constants of an operator. -/
+/-- q-concavity constant of an operator.
+The infimum of the admissible q-concavity constants of an operator.
+It is admissible whenever `IsQConcaveOp q T` holds. -/
 def concavityConstant (T : X →L[ℝ] E) : ℝ :=
   sInf {C | ConcaveWith q C T}
 
@@ -42,20 +50,20 @@ def IsQConcave (X : Type*) [NormedAddCommGroup X] [Lattice X]
     [IsOrderedAddMonoid X] [BanachLattice X] : Prop :=
   IsQConcaveOp q (ContinuousLinearMap.id ℝ X)
 
-/-- A Banach lattice is q-concave with constant `C ≥ 0` when
-`(∑_n ∣∣x_n∣∣^q)^{1/q} ≤ C * ∣∣ (∑_n |x_n|^q)^{1/q}∣∣` for any finite family `(x i)_{i < n}`. -/
+/-- A Banach lattice is q-concave with constant `C ≥ 0` when the $\ell_q$ norm of the
+individual norms is at most `C` times the norm of each finite lattice q-sum. -/
 abbrev IsQConcaveWith (C : ℝ) (X : Type*) [NormedAddCommGroup X] [Lattice X]
     [IsOrderedAddMonoid X] [BanachLattice X] : Prop :=
   ConcaveWith q C (ContinuousLinearMap.id ℝ X)
 
-/-- For a q-concave Banach lattice, its q-concavity constant is the least constant
-satisfying the q-concavity estimate. -/
+/-- The q-concavity constant of a Banach lattice, defined as that of its identity operator.
+When `IsQConcave q X` holds, this is the least `C` satisfying `IsQConcaveWith q C X`. -/
 abbrev qConcavityConstant (X : Type*) [NormedAddCommGroup X] [Lattice X]
     [IsOrderedAddMonoid X] [BanachLattice X] : ℝ :=
   concavityConstant q (ContinuousLinearMap.id ℝ X)
 
-/-- A Banach lattice is q-concave iff `(∑_n ∣∣x_n∣∣^q)^{1/q} ≤ C * ∣∣ (∑_n |x_n|^q)^{1/q}∣∣`
-for some `C ≥ 0` and any finite family `(x i)_{i < n}`. -/
+/-- A Banach lattice is q-concave iff the $\ell_q$ norm of the individual norms of every finite
+family is bounded by a fixed nonnegative constant times the norm of its lattice q-sum. -/
 theorem isQConcave_iff :
     IsQConcave q X ↔ ∃ C : ℝ, 0 ≤ C ∧ ∀ (n : ℕ) (x : Fin n → X),
       ‖WithLp.toLp q (fun i ↦ ‖x i‖)‖ ≤ C * ‖latticePSum q x‖ :=
@@ -63,14 +71,13 @@ theorem isQConcave_iff :
 
 variable {q} {T : X →L[ℝ] E}
 
-/-- If an operator is q-concave with constant `C`, then it is also q-concave with any larger
-constant `D`. -/
+/-- Increasing an admissible constant preserves the operator q-concavity estimate. -/
 theorem ConcaveWith.mono {C D : ℝ} (hC : ConcaveWith q C T) (hCD : C ≤ D) :
     ConcaveWith q D T :=
   ⟨hC.1.trans hCD, fun n x ↦ (hC.2 n x).trans
     (mul_le_mul_of_nonneg_right hCD (norm_nonneg _))⟩
 
-/-- Every q-concavity constant is larger than or equal to the operator norm. -/
+/-- Every admissible q-concavity constant bounds the operator norm. -/
 theorem ConcaveWith.norm_le {C : ℝ} (hC : ConcaveWith q C T) : ‖T‖ ≤ C := by
   refine T.opNorm_le_bound hC.1 fun x ↦ ?_
   have h := hC.2 1 (fun _ ↦ x)
@@ -82,7 +89,7 @@ private lemma bddBelow_concaveWith :
     BddBelow {C | ConcaveWith q C T} :=
   ⟨0, fun _ hC ↦ hC.1⟩
 
-/-- The optimal operator q-concavity constant is less than or equal to every admissible constant. -/
+/-- The optimal operator q-concavity constant is at most every admissible constant. -/
 theorem ConcaveWith.concavityConstant_le {C : ℝ} (hC : ConcaveWith q C T) :
     concavityConstant q T ≤ C :=
   csInf_le bddBelow_concaveWith hC
@@ -99,18 +106,18 @@ private lemma isClosed_concaveWith :
   exact isClosed_Ici.inter (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
     isClosed_le continuous_const (continuous_id.mul continuous_const))
 
-/-- A q-concave operator is q-concave with the optimal constant. -/
+/-- A q-concave operator satisfies its estimate with the optimal constant. -/
 theorem IsQConcaveOp.concavityConstant_spec (hT : IsQConcaveOp q T) :
     ConcaveWith q (concavityConstant q T) T :=
   isClosed_concaveWith.csInf_mem hT bddBelow_concaveWith
 
-/-- The optimal q-concavity constant is larger than or equal to the operator norm. -/
+/-- The optimal q-concavity constant bounds the operator norm. -/
 theorem IsQConcaveOp.norm_le_concavityConstant (hT : IsQConcaveOp q T) :
     ‖T‖ ≤ concavityConstant q T :=
   hT.concavityConstant_spec.norm_le
 
-/-- The admissible q-concavity constants of a q-concave operator are exactly those greater
-than or equal to its optimal constant. -/
+/-- Admissible constants of a q-concave operator are exactly those greater than
+or equal to its optimal constant. -/
 theorem IsQConcaveOp.concaveWith_iff (hT : IsQConcaveOp q T) {C : ℝ} :
     ConcaveWith q C T ↔ concavityConstant q T ≤ C :=
   ⟨ConcaveWith.concavityConstant_le, hT.concavityConstant_spec.mono⟩
@@ -120,19 +127,19 @@ theorem concaveWith_zero :
     ConcaveWith q 0 (0 : X →L[ℝ] E) := by
   simp [ConcaveWith, Pi.zero_def]
 
-/-- The zero operator is q-concave for every q. -/
+/-- The zero operator is q-concave for every exponent. -/
 @[simp]
 theorem isQConcaveOp_zero : IsQConcaveOp q (0 : X →L[ℝ] E) :=
   ⟨0, concaveWith_zero⟩
 
-/-- The zero operator has optimal q-concavity constant zero. -/
+/-- The optimal q-concavity constant of the zero operator is zero. -/
 @[simp]
 theorem concavityConstant_zero : concavityConstant q (0 : X →L[ℝ] E) = 0 :=
   le_antisymm concaveWith_zero.concavityConstant_le
     isQConcaveOp_zero.concavityConstant_nonneg
 
-/-- Every bounded linear operator from a Banach lattice is ∞-concave with its norm
-as an admissible constant. -/
+/-- Every bounded linear operator from a Banach lattice is ∞-concave
+with its operator norm as an admissible constant. -/
 theorem concaveWith_top (T : X →L[ℝ] E) : ConcaveWith ∞ ‖T‖ T := by
   refine ⟨norm_nonneg _, fun n x ↦ ?_⟩
   rw [PiLp.norm_toLp, pi_norm_le_iff_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
@@ -142,11 +149,12 @@ theorem concaveWith_top (T : X →L[ℝ] E) : ConcaveWith ∞ ‖T‖ T := by
       ((abs_le_latticePSum ∞ x i).trans (le_abs_self _))) (norm_nonneg T))
 
 /-- Every bounded linear operator from a Banach lattice into a real normed space
-is ∞-concave. -/
+is ∞-concave. Completeness of the codomain is not required. -/
 theorem isQConcaveOp_top (T : X →L[ℝ] E) : IsQConcaveOp ∞ T :=
   ⟨‖T‖, concaveWith_top T⟩
 
-/-- The optimal ∞-concavity constant of an operator is exactly its operator norm. -/
+/-- At exponent infinity, the optimal concavity constant of an operator
+is exactly its operator norm. -/
 @[simp]
 theorem concavityConstant_top (T : X →L[ℝ] E) : concavityConstant ∞ T = ‖T‖ :=
   le_antisymm (concaveWith_top T).concavityConstant_le
@@ -156,7 +164,8 @@ theorem concavityConstant_top (T : X →L[ℝ] E) : concavityConstant ∞ T = �
 theorem concaveWith_top_id : IsQConcaveWith ∞ 1 X :=
   (concaveWith_top _).mono ContinuousLinearMap.norm_id_le
 
-/-- Every Banach lattice is ∞-concave. -/
+/-- Every Banach lattice is ∞-concave.
+The identity operator admits the constant one. -/
 theorem isQConcave_top : IsQConcave ∞ X :=
   ⟨1, concaveWith_top_id⟩
 
@@ -193,7 +202,8 @@ theorem ConcaveWith.id_sublattice {C : ℝ}
   letI := Y.banachLatticeCoe hY
   hC.of_isometry Y.subtype isometry_subtype_coe
 
-/-- Every closed vector sublattice of a q-concave Banach lattice is q-concave. -/
+/-- Every closed vector sublattice of a q-concave Banach lattice is q-concave.
+It carries the norm and lattice operations induced by the ambient space. -/
 theorem IsQConcave.sublattice (hX : IsQConcave q X)
     (Y : VectorSublattice X) (hY : IsClosed (Y : Set X)) :
     letI := Y.banachLatticeCoe hY

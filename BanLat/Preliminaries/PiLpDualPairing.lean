@@ -9,10 +9,11 @@ import Mathlib.Analysis.Normed.Operator.NNNorm
 /-!
 # Norm estimates for finite families of dual functionals
 
-The scalar ℓᑫ norm of a finite family of functional norms is determined as follows:
+The scalar $\ell_q$ norm of a finite family of functional norms is determined as follows:
 if a finite family of functionals satisfies
-`∑_i φ_i (x_i) ≤ C (∑_i ∣∣ x_i ∣∣^p)^{1/p} ` then `(∑_i ∣∣ φ_i ∣∣^q)^{1/q} ≤ C`, with p and q
-conjugate exponents, including one and infinity.
+$\sum_i \varphi_i(x_i) \le C (\sum_i \|x_i\|^p)^{1/p}$ then
+$(\sum_i \|\varphi_i\|^q)^{1/q} \le C$, with p and q conjugate exponents,
+including one and infinity.
 -/
 
 open scoped ENNReal
@@ -36,7 +37,7 @@ private lemma exists_unit_apply_gt (φ : StrongDual ℝ E) {r : ℝ} (hr : r < �
 variable {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} [p.HolderConjugate q]
 
 /-- Scalar norming coefficients and approximate unit norming vectors give a family in
-the ℓᵖ unit ball whose pairing approaches the scalar ℓᑫ norm of the functional norms. -/
+the $\ell_p$ unit ball whose pairing approaches the scalar $\ell_q$ norm of the functional norms. -/
 private lemma exists_unit_family_pairing (φ : ι → StrongDual ℝ E) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : ι → E, ‖WithLp.toLp p (fun i ↦ ‖x i‖)‖ ≤ 1 ∧
       ‖WithLp.toLp q (fun i ↦ ‖φ i‖)‖ ≤ ∑ i, φ i (x i) + ε := by
@@ -69,7 +70,8 @@ private lemma exists_unit_family_pairing (φ : ι → StrongDual ℝ E) {ε : �
     linarith
 
 /-- In a real normed space if a finite family of functionals satisfies
-`∑_i φ_i (x_i) ≤ C (∑_i ∣∣ x_i ∣∣^p)^{1/p} ` then `(∑_i ∣∣ φ_i ∣∣^q)^{1/q} ≤ C`, with p and q
+$\sum_i \varphi_i(x_i) \le C (\sum_i \|x_i\|^p)^{1/p}$ then
+$(\sum_i \|\varphi_i\|^q)^{1/q} \le C$, with p and q
 conjugate exponents, including one and infinity. -/
 theorem norm_dual_family_le_of_sum_apply_le (φ : ι → StrongDual ℝ E) {C : ℝ}
     (hC : 0 ≤ C)

@@ -2,7 +2,8 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.QConcavity
+import BanLat.QConcavity.Basic
+import BanLat.Quotient
 
 /-!
 # q-concavity of quotient Banach lattices
@@ -101,6 +102,10 @@ private lemma exists_lifts_abs_latticePSum_norm_lt (J : OrderIdeal X)
     rw [← inf_eq_sub_posPart_sub, posPart_def]
     exact sup_le inf_le_right (abs_nonneg z)
 
+/-- Let `X` be q-concave with constant `C` and $Q : X \to X/J$ the quotient by a closed order
+ideal. If a finite family $x_i \in X/J$ has lifts $Q(a_i)=|x_i|$ satisfying
+$\|S_q(a)\| \le \|S_q(x)\|+\delta$, then
+$\|(\|x_i\|)_i\|_{\ell_q} \le C(\|S_q(x)\|+\delta)$, where $S_q$ denotes the lattice q-sum. -/
 private lemma norm_toLp_le_of_quotient_lifts {C δ : ℝ} (hC : IsQConcaveWith q C X)
     (J : OrderIdeal X) (hJ : IsClosed (J : Set X)) {n : ℕ}
     (x : Fin n → X ⧸ J.toSubmodule) (a : Fin n → X)

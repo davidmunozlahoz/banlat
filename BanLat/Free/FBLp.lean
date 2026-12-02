@@ -4,7 +4,7 @@ Authors: Pedro Tradacete
 
 import BanLat.Free.Norm
 import BanLat.AMSpace.Kakutani
-import BanLat.PConvexity
+import BanLat.PConvexity.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.MeanInequalitiesPow
