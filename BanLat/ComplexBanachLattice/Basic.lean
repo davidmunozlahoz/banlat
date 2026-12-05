@@ -4,19 +4,21 @@ Authors: Jesús Illescas-Fiorito
 
 import BanLat.Normed
 import BanLat.Convergences.Uniform
+import BanLat.QuasiNormed.Lattice
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.Complex.Module
 
 /-!
-# Complex vector and Banach lattices
+# Complex vector, quasi-Banach and Banach lattices
 
 A **complex vector lattice** is a complex star module whose self-adjoint part is a real vector
 lattice and in which every pair of self-adjoint elements has a complex modulus, defined as the
 least upper bound of its real rotations.
 
 This file establishes the basic algebraic and order-theoretic properties of the lattice-valued
-modulus. It then defines **complex Banach lattices** by requiring the self-adjoint part to be a real
-Banach lattice and the norm to be induced by the modulus.
+modulus. It then defines **complex quasi-Banach lattices** and **complex Banach lattices** by
+requiring the self-adjoint part to be a real quasi-Banach or Banach lattice, respectively, and
+the quasi-norm or norm to be induced by the modulus.
 -/
 
 open scoped ComplexStarModule
@@ -401,6 +403,161 @@ theorem abs_modulus_sub_modulus_le (z w : Z) :
 
 end ComplexVectorLattice
 
+namespace selfAdjoint
+
+variable {Z : Type*} [AddCommGroup Z] [StarAddMonoid Z] [Norm Z]
+
+/-- The self-adjoint part inherits the restriction of the norm of its ambient space. -/
+instance (priority := 100) instNorm : Norm (selfAdjoint Z) where
+  norm x := ‖(x : Z)‖
+
+/-- The quasi-norm of a self-adjoint element agrees with the quasi-norm of its
+image in the ambient space. -/
+@[simp]
+theorem coe_quasiNorm (x : selfAdjoint Z) : ‖x‖ = ‖(x : Z)‖ := by
+  rfl
+
+/-- Restricting an ambient quasi-seminorm to the self-adjoint part preserves the
+quasi-seminorm axioms. -/
+instance (priority := 100) instIsQuasiSeminorm [IsQuasiSeminorm Z] :
+    IsQuasiSeminorm (selfAdjoint Z) where
+  norm_zero := IsQuasiSeminorm.norm_zero (E := Z)
+  norm_nonneg x := IsQuasiSeminorm.norm_nonneg (x : Z)
+  norm_neg x := IsQuasiSeminorm.norm_neg (x : Z)
+  exists_quasi_triangle_constant :=
+    let ⟨K, hK⟩ := IsQuasiSeminorm.exists_quasi_triangle_constant (E := Z)
+    ⟨K, hK.1, fun x y ↦ hK.2 (x : Z) (y : Z)⟩
+
+/-- Restricting the ambient quasi-norm to the self-adjoint part preserves the
+quasi-norm axioms. -/
+instance (priority := 100) instIsQuasiNorm [IsQuasiNorm Z] :
+    IsQuasiNorm (selfAdjoint Z) where
+  eq_zero_of_norm_eq_zero x hx :=
+    Subtype.ext (IsQuasiNorm.eq_zero_of_norm_eq_zero (x : Z) hx)
+
+end selfAdjoint
+
+/-- A **complex quasi-Banach lattice** is a complex vector lattice whose self-adjoint part is a real
+quasi-Banach lattice and whose quasi-norm is induced by the lattice-valued modulus. -/
+class ComplexQuasiBanachLattice (Z : Type*)
+    [AddCommGroup Z] [Norm Z] [IsQuasiNorm Z] [QuasiNormedSpace ℂ Z]
+    [StarAddMonoid Z] [StarModule ℂ Z]
+    [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+    extends ComplexVectorLattice Z, QuasiBanachLattice (selfAdjoint Z) where
+  /-- The quasi-norm is determined by the lattice-valued modulus. -/
+  norm_modulus (z : Z) : ‖|z|_ℂ‖ = ‖z‖
+
+/-- The self-adjoint part of a normed complex quasi-Banach lattice is a quasi-Banach lattice. -/
+instance (priority := 100)
+    ComplexQuasiBanachLattice.instQuasiBanachLatticeSelfAdjointOfNormed
+    (Z : Type*) [NormedAddCommGroup Z] [QuasiNormedSpace ℂ Z]
+    [StarAddMonoid Z] [StarModule ℂ Z]
+    [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+    [ComplexQuasiBanachLattice Z] : QuasiBanachLattice (selfAdjoint Z) :=
+  ComplexQuasiBanachLattice.toQuasiBanachLattice
+
+namespace ComplexQuasiBanachLattice
+
+variable {Z : Type*}
+  [AddCommGroup Z] [Norm Z] [IsQuasiNorm Z] [QuasiNormedSpace ℂ Z]
+  [StarAddMonoid Z] [StarModule ℂ Z]
+  [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+  [ComplexQuasiBanachLattice Z]
+
+/-- Domination of complex moduli implies domination of quasi-norms. -/
+theorem norm_le_norm_of_modulus_le {z w : Z} (h : |z|_ℂ ≤ |w|_ℂ) :
+    ‖z‖ ≤ ‖w‖ := by
+  simpa only [norm_modulus] using
+    (HasSolidQuasiSeminorm.norm_le_norm_of_abs_le_abs
+      (x := |z|_ℂ) (y := |w|_ℂ) (by
+        simpa only [abs_of_nonneg (ComplexVectorLattice.modulus_nonneg z),
+          abs_of_nonneg (ComplexVectorLattice.modulus_nonneg w)] using h))
+
+/-- Conjugation is isometric on a complex quasi-Banach lattice. -/
+@[simp]
+theorem norm_star (z : Z) : ‖star z‖ = ‖z‖ := by
+  exact (norm_modulus (star z)).symm.trans
+    ((congrArg norm (ComplexVectorLattice.modulus_star z)).trans (norm_modulus z))
+
+/-- The quasi-norm of the real part is bounded by the quasi-norm. -/
+theorem norm_realPart_le (z : Z) : ‖ℜ z‖ ≤ ‖z‖ := by
+  simpa only [norm_modulus] using
+    (HasSolidQuasiSeminorm.norm_le_norm_of_abs_le_abs
+      (x := ℜ z) (y := |z|_ℂ) (by
+        simpa only [abs_of_nonneg (ComplexVectorLattice.modulus_nonneg z)] using
+          ComplexVectorLattice.abs_realPart_le_modulus z))
+
+/-- The quasi-norm of the imaginary part is bounded by the quasi-norm. -/
+theorem norm_imaginaryPart_le (z : Z) : ‖ℑ z‖ ≤ ‖z‖ := by
+  simpa only [norm_modulus] using
+    (HasSolidQuasiSeminorm.norm_le_norm_of_abs_le_abs
+      (x := ℑ z) (y := |z|_ℂ) (by
+        simpa only [abs_of_nonneg (ComplexVectorLattice.modulus_nonneg z)] using
+          ComplexVectorLattice.abs_imaginaryPart_le_modulus z))
+
+/-- The lattice-valued modulus does not increase quasi-norms of differences. -/
+theorem norm_modulus_sub_modulus_le (z w : Z) :
+    ‖|z|_ℂ - |w|_ℂ‖ ≤ ‖z - w‖ := by
+  simpa only [norm_modulus] using
+    (HasSolidQuasiSeminorm.norm_le_norm_of_abs_le_abs
+      (x := |z|_ℂ - |w|_ℂ) (y := |z - w|_ℂ) (by
+        simpa only [abs_of_nonneg (ComplexVectorLattice.modulus_nonneg (z - w))] using
+          ComplexVectorLattice.abs_modulus_sub_modulus_le z w))
+
+omit [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+  [ComplexQuasiBanachLattice Z] in
+private lemma tendsto_of_parts (u : ℕ → Z) (x y : selfAdjoint Z)
+    (hx : ∀ ε > 0, ∀ᶠ n in Filter.atTop, ‖ℜ (u n) - x‖ < ε)
+    (hy : ∀ ε > 0, ∀ᶠ n in Filter.atTop, ‖ℑ (u n) - y‖ < ε) :
+    ∀ ε > 0, ∀ᶠ n in Filter.atTop,
+      ‖u n - ((x : Z) + Complex.I • (y : Z))‖ < ε := by
+  let : TopologicalSpace Z := IsQuasiSeminorm.topology Z
+  let : IsTopologicalAddGroup Z :=
+    (IsQuasiSeminorm.addGroupFilterBasis Z).isTopologicalAddGroup
+  let : ContinuousSMul ℂ Z := IsQuasiSeminorm.continuousSMul
+  have hx' : Filter.Tendsto (fun n ↦ (ℜ (u n) : Z)) Filter.atTop (nhds (x : Z)) :=
+    IsQuasiSeminorm.tendsto_nhds_iff.mpr hx
+  have hy' : Filter.Tendsto (fun n ↦ (ℑ (u n) : Z)) Filter.atTop (nhds (y : Z)) :=
+    IsQuasiSeminorm.tendsto_nhds_iff.mpr hy
+  exact IsQuasiSeminorm.tendsto_nhds_iff.mp
+    ((hx'.add (hy'.const_smul Complex.I)).congr'
+      (Filter.Eventually.of_forall fun n ↦ realPart_add_I_smul_imaginaryPart (u n)))
+
+/-- A complex quasi-Banach lattice is complete. -/
+instance (priority := 50) instQuasiSeminormCompleteSpace :
+    QuasiSeminormCompleteSpace Z := by
+  exact IsQuasiSeminorm.quasiSeminormCompleteSpace_of_cauchySeq_tendsto fun u hu ↦
+    let ⟨x, hx⟩ := IsQuasiSeminorm.cauchySeq_tendsto (u := fun n ↦ ℜ (u n))
+      (fun ε hε ↦
+        let ⟨N, hN⟩ := hu ε hε
+        ⟨N, fun m hm n hn ↦
+          (show ‖ℜ (u n) - ℜ (u m)‖ ≤ ‖u n - u m‖ from
+            by simpa only [map_sub] using norm_realPart_le (u n - u m)).trans_lt
+            (hN m hm n hn)⟩)
+    let ⟨y, hy⟩ := IsQuasiSeminorm.cauchySeq_tendsto (u := fun n ↦ ℑ (u n))
+      (fun ε hε ↦
+        let ⟨N, hN⟩ := hu ε hε
+        ⟨N, fun m hm n hn ↦
+          (show ‖ℑ (u n) - ℑ (u m)‖ ≤ ‖u n - u m‖ from
+            by simpa only [map_sub] using norm_imaginaryPart_le (u n - u m)).trans_lt
+            (hN m hm n hn)⟩)
+    ⟨(x : Z) + Complex.I • (y : Z), tendsto_of_parts u x y hx hy⟩
+
+/-- A complex quasi-Banach lattice is a quasi-Banach space over `ℂ`. -/
+instance (priority := 100) instQuasiBanachSpace : QuasiBanachSpace ℂ Z := by
+  exact {}
+
+end ComplexQuasiBanachLattice
+
+/-- Every complex quasi-Banach lattice is uniformly complete. -/
+instance (priority := 100)
+    ComplexQuasiBanachLattice.toIsUniformlyCompleteComplexVectorLattice
+    (Z : Type*) [AddCommGroup Z] [Norm Z] [IsQuasiNorm Z] [QuasiNormedSpace ℂ Z]
+    [StarAddMonoid Z] [StarModule ℂ Z]
+    [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+    [ComplexQuasiBanachLattice Z] : IsUniformlyCompleteComplexVectorLattice Z := by
+  exact QuasiBanachLattice.toIsUniformlyCompleteVectorLattice (selfAdjoint Z)
+
 /-- A **complex Banach lattice** is a complex vector lattice whose self-adjoint part is a real
 Banach lattice and whose norm is induced by the lattice-valued modulus. -/
 class ComplexBanachLattice (Z : Type*) [NormedAddCommGroup Z] [NormedSpace ℂ Z]
@@ -410,7 +567,19 @@ class ComplexBanachLattice (Z : Type*) [NormedAddCommGroup Z] [NormedSpace ℂ Z
   /-- The norm is determined by the lattice-valued modulus. -/
   norm_modulus (z : Z) : ‖|z|_ℂ‖ = ‖z‖
 
+/-- Every complex Banach lattice is a complex quasi-Banach lattice. -/
+instance (priority := 100) ComplexBanachLattice.toComplexQuasiBanachLattice
+    (Z : Type*) [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+    [StarAddMonoid Z] [StarModule ℂ Z]
+    [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+    [ComplexBanachLattice Z] : ComplexQuasiBanachLattice Z := by
+  exact
+    { (inferInstance : ComplexVectorLattice Z),
+      (inferInstance : QuasiBanachLattice (selfAdjoint Z)) with
+      norm_modulus := ComplexBanachLattice.norm_modulus }
+
 /-- Every complex Banach lattice is **uniformly complete.** -/
+@[instance 200]
 theorem isUniformlyCompleteComplexVectorLattice_of_complexBanachLattice
     (Z : Type*) [NormedAddCommGroup Z] [NormedSpace ℂ Z]
     [StarAddMonoid Z] [StarModule ℂ Z]
@@ -424,17 +593,6 @@ variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
   [StarAddMonoid Z] [StarModule ℂ Z]
   [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
   [ComplexBanachLattice Z]
-
-/-- The lattice-valued modulus is Lipschitz with constant one. -/
-theorem norm_modulus_sub_modulus_le (z w : Z) :
-    ‖|z|_ℂ - |w|_ℂ‖ ≤ ‖z - w‖ := by
-  calc
-    ‖ComplexVectorLattice.modulus z - ComplexVectorLattice.modulus w‖ ≤
-        ‖ComplexVectorLattice.modulus (z - w)‖ :=
-      norm_le_norm_of_abs_le_abs (by
-        rw [abs_of_nonneg (ComplexVectorLattice.modulus_nonneg (z - w))]
-        exact ComplexVectorLattice.abs_modulus_sub_modulus_le z w)
-    _ = ‖z - w‖ := norm_modulus (z - w)
 
 /-- Conjugation is isometric on a complex Banach lattice. -/
 noncomputable instance instNormedStarGroup : NormedStarGroup Z := by

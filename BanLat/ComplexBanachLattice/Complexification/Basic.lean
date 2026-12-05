@@ -381,6 +381,15 @@ noncomputable instance instComplexVectorLattice :
       rw [map_add, map_smul, map_smul] at h
       exact h
 
+/-- The complexification of a uniformly complete real vector lattice is uniformly complete. -/
+instance instIsUniformlyCompleteComplexVectorLattice :
+    IsUniformlyCompleteComplexVectorLattice (Complexification E) := by
+  let e : VecLatEquiv (selfAdjoint (Complexification E)) E :=
+    { selfAdjointEquiv with
+      map_sup' := selfAdjointEquiv_sup
+      map_inf' := selfAdjointEquiv_inf }
+  exact e.symm.isUniformlyCompleteVectorLattice
+
 private theorem selfAdjointEquiv_modulus (z : Complexification E) :
     selfAdjointEquiv |z|_ℂ = Complexification.modulus z := by
   symm

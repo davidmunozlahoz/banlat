@@ -214,6 +214,11 @@ quasi-**semi**norm that is homogeneous under scalar multiplication. -/
 class QuasiNormedSpace (𝕜 E : Type*) [NormedField 𝕜] [AddCommGroup E] [Norm E]
     [IsQuasiSeminorm E] extends Module 𝕜 E, NormSMulClass 𝕜 E
 
+-- Lean inference can use the route `NormedSpace ℂ E → QuasiNormedSpace ℂ E → Module ℂ E`
+-- to obtain `Module ℂ E`. That detour carries the noncomputable `Complex.instNormedField`
+-- instance. Lowering this instance priority allows Lean to try to follow other routes first.
+attribute [instance 100] QuasiNormedSpace.toModule
+
 /-- Every normed space is a quasi-normed space. -/
 instance (priority := 100) NormedSpace.toQuasiNormedSpace
     (𝕜 E : Type*) [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :

@@ -467,6 +467,19 @@ theorem trans_apply {V : Type*} [AddCommGroup V] [Module ℂ V]
     e₁.trans e₂ z = e₂ (e₁ z) := by
   rfl
 
+/-- Uniform completeness transfers along a complex vector lattice equivalence. -/
+theorem isUniformlyCompleteComplexVectorLattice (e : ComplexVecLatEquiv Z W)
+    [IsUniformlyCompleteComplexVectorLattice Z] :
+    IsUniformlyCompleteComplexVectorLattice W := by
+  let T := e.toComplexVecLatHom.toSelfAdjointVecLatHom
+  let S := e.symm.toComplexVecLatHom.toSelfAdjointVecLatHom
+  let f : VecLatEquiv (selfAdjoint Z) (selfAdjoint W) :=
+    { T with
+      invFun := S
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply (x : Z))
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply (y : W)) }
+  exact f.isUniformlyCompleteVectorLattice
+
 end ComplexVecLatEquiv
 
 /-! ## Complex Banach lattice isometric equivalences -/
