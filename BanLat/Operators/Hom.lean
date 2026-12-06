@@ -3,6 +3,7 @@ Authors: David Muñoz-Lahoz
 -/
 
 import BanLat.Operators.Positive
+import BanLat.Convergences.Uniform
 import BanLat.Substructures.Sublattice
 import BanLat.LLexpr
 import Mathlib.Analysis.Normed.Operator.LinearIsometry
@@ -413,6 +414,66 @@ def trans {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z] [Vecto
     map_inf' := fun a b => by
       change e₂.toFun (e₁.toFun (a ⊓ b)) = e₂.toFun (e₁.toFun a) ⊓ e₂.toFun (e₁.toFun b)
       rw [e₁.map_inf', e₂.map_inf'] }
+
+/-- A vector lattice equivalence preserves absolute value domination. -/
+private lemma map_bound (e : VecLatEquiv X Y) (a x : X) (c : ℝ) :
+    |e x| ≤ c • |e a| ↔ |x| ≤ c • |a| := by
+  simpa only [map_smul, VecLatHom.map_abs,
+    show (e.toVecLatHom : X → Y) = e from rfl] using
+    (show e.toVecLatHom |x| ≤ e.toVecLatHom (c • |a|) ↔ |x| ≤ c • |a| from
+      e.toOrderIso.le_iff_le)
+
+/-- The `gaugeNorm` is preserved by vector lattice equivalences. -/
+private lemma map_gaugeNorm (e : VecLatEquiv X Y) (a x : X) :
+    OrderIdeal.gaugeNorm (e a) (e x) = OrderIdeal.gaugeNorm a x := by
+  exact congrArg sInf (Set.ext fun c ↦ and_congr Iff.rfl (map_bound e a x c))
+
+/-- A vector lattice equivalence maps principal ideals to principal ideals. -/
+private lemma map_principal (e : VecLatEquiv X Y) (a : X) :
+    (OrderIdeal.principalSubmodule a).map e.toLinearEquiv.toLinearMap =
+      OrderIdeal.principalSubmodule (e a) := by
+  rw [Submodule.map_equiv_eq_comap_symm]
+  exact Submodule.ext fun y ↦ exists_congr fun c ↦ and_congr Iff.rfl (by
+    simpa only [LinearEquiv.coe_coe, show e (e.toLinearEquiv.symm y) = y from
+      e.toLinearEquiv.apply_symm_apply y] using
+      (map_bound e a (e.toLinearEquiv.symm y) c).symm)
+
+/-- Archimedeanness transfers along a vector lattice equivalence. -/
+private lemma archimedean_of_equiv (e : VecLatEquiv X Y) [IsVLArchimedean X] :
+    IsVLArchimedean Y := by
+  exact ⟨fun {x y} h ↦ e.symm.toOrderIso.le_iff_le.mp
+    (show e.symm.toVecLatHom x ≤ e.symm.toVecLatHom 0 from
+      (IsVLArchimedean.le_zero_of_forall_nsmul_le
+        (y := e.symm.toVecLatHom y) fun n ↦
+          (map_nsmul e.symm.toVecLatHom n x).symm.le.trans
+            (e.symm.toOrderIso.monotone (h n))).trans_eq
+              (map_zero e.symm.toVecLatHom).symm)⟩
+
+/-- Uniform completeness transfers along a vector lattice equivalence. -/
+private lemma uniform_of_equiv (e : VecLatEquiv X Y)
+    [IsUniformlyCompleteVectorLattice X] : IsUniformlyCompleteVectorLattice Y := by
+  let : IsVLArchimedean Y := archimedean_of_equiv e
+  refine { complete_principal := fun a ha ↦ ?_ }
+  let := OrderIdeal.principalNormedAddCommGroup a
+  let := OrderIdeal.principalNormedAddCommGroup (e.symm a)
+  have hpos : 0 < e.symm a := by
+    simpa only [VecLatEquiv.coe_toOrderIso,
+      show e.symm 0 = 0 from map_zero e.symm.toVecLatHom]
+      using e.symm.toOrderIso.strictMono ha
+  let := IsUniformlyCompleteVectorLattice.complete_principal (e.symm a) hpos
+  let f := e.symm.toLinearEquiv.ofSubmodules
+    (OrderIdeal.principalSubmodule a) (OrderIdeal.principalSubmodule (e.symm a))
+    (map_principal e.symm a)
+  let g : (OrderIdeal.principalSubmodule a) ≃ₗᵢ[ℝ]
+      (OrderIdeal.principalSubmodule (e.symm a)) :=
+    { f with norm_map' := fun x ↦ map_gaugeNorm e.symm a x }
+  exact (completeSpace_congr (e := g.toEquiv) g.isometry.isUniformEmbedding).mpr inferInstance
+
+/-- Uniform completeness transfers from the source of a vector lattice
+equivalence to its target. -/
+theorem isUniformlyCompleteVectorLattice (e : VecLatEquiv X Y)
+    [IsUniformlyCompleteVectorLattice X] : IsUniformlyCompleteVectorLattice Y := by
+  exact uniform_of_equiv e
 
 end VecLatEquiv
 

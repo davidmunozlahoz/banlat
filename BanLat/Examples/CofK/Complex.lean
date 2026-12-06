@@ -244,6 +244,13 @@ noncomputable def complexificationEquiv :
     (Complexification.selfAdjointBanachLatEquiv.trans
       (selfAdjointBanachLatEquiv (K := K)).symm)
 
+/-- If `K` is a compact space, `C(K, ℂ)` is a uniformly complete
+complex vector lattice. -/
+instance instIsUniformlyCompleteComplexVectorLattice :
+    IsUniformlyCompleteComplexVectorLattice C(K, ℂ) := by
+  exact ComplexVecLatEquiv.isUniformlyCompleteComplexVectorLattice
+    (complexificationEquiv (K := K)).toComplexVecLatEquiv
+
 /-- If `z = (f, g) ∈ Complexification C(K, ℝ)`, then
 `complexificationEquiv z= f + Complex.I * g`. -/
 @[simp]

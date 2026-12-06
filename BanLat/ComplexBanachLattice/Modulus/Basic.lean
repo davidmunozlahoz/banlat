@@ -55,6 +55,23 @@ private theorem real_rotationRange_isLUB (a b : ℝ) :
     rw [sqrt_sq_add_sq_eq_rotation_arg]
     exact h
 
+/-- The modulus of a complex number is the least upper bound of its real rotations. -/
+theorem Complex.norm_isLUB_rotations (z : ℂ) :
+    IsLUB (Set.range fun θ : ℝ ↦ Real.cos θ * z.re + Real.sin θ * z.im) ‖z‖ := by
+  simpa only [Complex.norm_eq_sqrt_sq_add_sq] using real_rotationRange_isLUB z.re z.im
+
+/-- The modulus is bounded above exactly when all real rotations through rational angles are. -/
+theorem Complex.norm_le_iff_rat_rotations_le (z : ℂ) (r : ℝ) :
+    ‖z‖ ≤ r ↔
+      ∀ q : ℚ, Real.cos (q : ℝ) * z.re + Real.sin (q : ℝ) * z.im ≤ r := by
+  constructor
+  · exact fun h q ↦ ((Complex.norm_isLUB_rotations z).1 ⟨(q : ℝ), rfl⟩).trans h
+  · intro h
+    exact (Complex.norm_isLUB_rotations z).2 <| Set.range_subset_iff.mpr fun θ ↦
+      (Rat.denseRange_cast : DenseRange (fun q : ℚ ↦ (q : ℝ))).induction_on θ
+        (isClosed_le ((Real.continuous_cos.mul continuous_const).add
+          (Real.continuous_sin.mul continuous_const)) continuous_const) h
+
 /-- The pointwise Euclidean modulus of two real-valued continuous functions. -/
 noncomputable def continuousMapModulus {K : Type*} [TopologicalSpace K]
     (f g : C(K, ℝ)) : C(K, ℝ) where
@@ -401,6 +418,26 @@ open scoped ComplexStarModule
 
 namespace ComplexVectorLattice
 
+variable {Z : Type*} [AddCommGroup Z] [Module ℂ Z]
+  [StarAddMonoid Z] [StarModule ℂ Z]
+  [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+  [VectorLattice (selfAdjoint Z)] [IsUniformlyCompleteVectorLattice (selfAdjoint Z)]
+
+/-- A complex star-module with uniformly complete self-adjoint part is a complex vector
+lattice when the real scalar actions agree. -/
+@[reducible]
+noncomputable def ofSelfAdjointUniformlyCompleteVectorLattice
+    (coe_smul :
+      letI : SMul ℝ (selfAdjoint Z) := VectorLattice.toModule.toSMul
+      ∀ (r : ℝ) (x : selfAdjoint Z),
+        ((r • x : selfAdjoint Z) : Z) = r • (x : Z)) :
+    ComplexVectorLattice Z := by
+  exact
+    { coe_smul := coe_smul
+      exists_isLUB_rotationRange := fun x y ↦
+        ⟨VectorLattice.complexModulus x y,
+          VectorLattice.complexModulus_isLUB x y⟩ }
+
 variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
   [StarAddMonoid Z] [StarModule ℂ Z]
   [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
@@ -414,14 +451,10 @@ noncomputable def ofSelfAdjointBanachLattice
       letI : SMul ℝ (selfAdjoint Z) := VectorLattice.toModule.toSMul
       ∀ (r : ℝ) (x : selfAdjoint Z),
         ((r • x : selfAdjoint Z) : Z) = r • (x : Z)) :
-    ComplexVectorLattice Z := by
+    ComplexVectorLattice Z :=
   letI : IsUniformlyCompleteVectorLattice (selfAdjoint Z) :=
     isUniformlyCompleteVectorLattice_of_banachLattice _
-  exact
-    { coe_smul := coe_smul
-      exists_isLUB_rotationRange := fun x y ↦
-        ⟨VectorLattice.complexModulus x y,
-          VectorLattice.complexModulus_isLUB x y⟩ }
+  ofSelfAdjointUniformlyCompleteVectorLattice coe_smul
 
 variable {Z : Type*} [AddCommGroup Z] [Module ℂ Z]
   [StarAddMonoid Z] [StarModule ℂ Z]
@@ -436,6 +469,34 @@ theorem modulus_eq_complexModulus [IsUniformlyCompleteVectorLattice (selfAdjoint
     (VectorLattice.complexModulus_isLUB (ℜ z) (ℑ z))
 
 end ComplexVectorLattice
+
+namespace ComplexQuasiBanachLattice
+
+variable {Z : Type*} [AddCommGroup Z] [Norm Z] [IsQuasiNorm Z] [QuasiNormedSpace ℂ Z]
+  [StarAddMonoid Z] [StarModule ℂ Z]
+  [Lattice (selfAdjoint Z)] [IsOrderedAddMonoid (selfAdjoint Z)]
+  [QuasiBanachLattice (selfAdjoint Z)]
+
+/-- A complex quasi-normed star-module with quasi-Banach self-adjoint part is a complex
+quasi-Banach lattice when the scalar actions agree and its quasi-norm is induced by the modulus. -/
+@[reducible]
+noncomputable def ofSelfAdjointQuasiBanachLattice
+    (coe_smul :
+      letI : SMul ℝ (selfAdjoint Z) := VectorLattice.toModule.toSMul
+      ∀ (r : ℝ) (x : selfAdjoint Z),
+        ((r • x : selfAdjoint Z) : Z) = r • (x : Z))
+    (norm_complexModulus :
+      letI : IsUniformlyCompleteVectorLattice (selfAdjoint Z) :=
+        QuasiBanachLattice.toIsUniformlyCompleteVectorLattice _
+      ∀ z : Z, ‖VectorLattice.complexModulus (ℜ z) (ℑ z)‖ = ‖z‖) :
+    ComplexQuasiBanachLattice Z :=
+  letI : ComplexVectorLattice Z :=
+    ComplexVectorLattice.ofSelfAdjointUniformlyCompleteVectorLattice coe_smul
+  { norm_modulus := fun z ↦
+      (congrArg norm (ComplexVectorLattice.modulus_eq_complexModulus z)).trans
+        (norm_complexModulus z) }
+
+end ComplexQuasiBanachLattice
 
 namespace ComplexBanachLattice
 
@@ -456,15 +517,11 @@ noncomputable def ofSelfAdjointBanachLattice
       letI : IsUniformlyCompleteVectorLattice (selfAdjoint Z) :=
         isUniformlyCompleteVectorLattice_of_banachLattice _
       ∀ z : Z, ‖VectorLattice.complexModulus (ℜ z) (ℑ z)‖ = ‖z‖) :
-    ComplexBanachLattice Z := by
-  letI : IsUniformlyCompleteVectorLattice (selfAdjoint Z) :=
-    isUniformlyCompleteVectorLattice_of_banachLattice _
-  letI : ComplexVectorLattice Z :=
-    ComplexVectorLattice.ofSelfAdjointBanachLattice coe_smul
-  refine { norm_modulus := ?_ }
-  intro z
-  rw [ComplexVectorLattice.modulus_eq_complexModulus]
-  exact norm_complexModulus z
+    ComplexBanachLattice Z :=
+  let q := @ComplexQuasiBanachLattice.ofSelfAdjointQuasiBanachLattice Z _ _ _ _ _ _ _ _
+    (BanachLattice.toQuasiBanachLattice _) coe_smul norm_complexModulus
+  { q.toComplexVectorLattice, (inferInstance : BanachLattice (selfAdjoint Z)) with
+    norm_modulus := q.norm_modulus }
 
 end ComplexBanachLattice
 
