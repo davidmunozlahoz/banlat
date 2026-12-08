@@ -172,3 +172,17 @@ instance instProdBanachLatticeL1 [BanachLattice A] [BanachLattice B] :
 end Norm
 
 end WithLp
+
+namespace PiLp
+
+/-- The finite product p-norm
+`$∥(x_i)_{i\in I}∥_{ℓ_p(E_i)}=\left(\sum_{i\in I}\|x_i\|^p\right)^{1/p}$` does not change when each
+coordinate is replaced by its norm. -/
+theorem norm_toLp_norm {ι : Type*} [Fintype ι] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)] (x : ∀ i, E i) :
+    ‖WithLp.toLp p (fun i ↦ ‖x i‖)‖ = ‖WithLp.toLp p x‖ := by
+  rcases p.dichotomy with rfl | hp
+  · simp only [norm_eq_ciSup, norm_norm]
+  · simp only [norm_eq_sum (zero_lt_one.trans_le hp), norm_norm]
+
+end PiLp

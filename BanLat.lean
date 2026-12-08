@@ -55,6 +55,7 @@ import BanLat.DedekindCompletion.Banach
 import BanLat.DedekindCompletion.Construction
 import BanLat.DedekindCompletion.ExistenceUniqueness
 import BanLat.Disjoint
+import BanLat.DisjointEstimates.Basic
 import BanLat.Dual
 import BanLat.Examples.C0.Basic
 import BanLat.Examples.CofK.Basic
@@ -117,16 +118,19 @@ import BanLat.L1repr.OrderContinuous
 import BanLat.L1repr.Positive
 import BanLat.LLexpr
 import BanLat.LatticePSum.Basic
+import BanLat.LatticePSum.Disjoint
 import BanLat.LatticePSum.Dual
 import BanLat.LatticePSum.Holder
 import BanLat.Limit.Direct
 import BanLat.LocallySolid.Basic
 import BanLat.LocallySolid.Completion
+import BanLat.LocallySolid.LatticeSeminormQuotient
 import BanLat.LocallySolid.Lebesgue
 import BanLat.LocallySolid.LocallyConvexSolid
 import BanLat.LocallySolid.WithSeminorms
 import BanLat.Majorizing
 import BanLat.Normed
+import BanLat.Operators.Adjoint
 import BanLat.Operators.Carrier
 import BanLat.Operators.Complemented
 import BanLat.Operators.Extension.HahnBanach
@@ -156,6 +160,7 @@ import BanLat.OrderDense
 import BanLat.OrderUnit
 import BanLat.OrderUnit.CountableChainCondition
 import BanLat.PConvexity.Basic
+import BanLat.PConvexity.Factorization
 import BanLat.PConvexity.Monotonicity
 import BanLat.PConvexity.Quotient
 import BanLat.Pi
@@ -183,6 +188,7 @@ import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
 import BanLat.QConcavity.Basic
+import BanLat.QConcavity.Factorization
 import BanLat.QConcavity.Monotonicity
 import BanLat.QConcavity.Quotient
 import BanLat.QuasiInteriorPoint
