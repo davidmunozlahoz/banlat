@@ -5,6 +5,7 @@ Authors: Raúl Enrique Pariente-Martín
 import BanLat.AlmostOrderBounded
 import BanLat.Examples.Lp.Basic
 import Mathlib.MeasureTheory.Function.UniformIntegrable
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Almost order bounded families in `L¹`
@@ -15,6 +16,12 @@ every norm-bounded equi-integrable subset of `L¹(μ)` is almost order bounded.
 In this file, equi-integrability means uniformly absolutely continuous integrals,
 expressed by Mathlib's `UnifIntegrable` predicate at exponent one. Mathlib's
 `UniformIntegrable` additionally requires a uniform bound on the `L¹` norms.
+
+Let `μ` be any measure and let `F` be an almost order bounded subset of real
+`L¹(μ)`. The theorem
+`MeasureTheory.Lp.tendstoUniformly_setIntegral_norm_of_almostOrderBounded`
+shows that for every pairwise disjoint sequence `(Aₙ)` of measurable sets,
+`∫ x in Aₙ, |f(x)| ∂μ` tends to zero as `n → ∞`, uniformly for `f ∈ F`.
 -/
 
 open MeasureTheory Set
@@ -123,5 +130,30 @@ theorem almostOrderBounded_iff_unifIntegrable [IsFiniteMeasure μ]
     {F : Set (Lp ℝ 1 μ)} (hbounded : Bornology.IsBounded F) :
     AlmostOrderBounded F ↔ UnifIntegrable (fun f : F ↦ (f.1 : α → ℝ)) 1 μ :=
   ⟨unifIntegrable_of_almostOrderBounded, almostOrderBounded_of_unifIntegrable hbounded⟩
+
+/-- Let `μ` be a measure and let `F` be an almost order bounded subset of real
+`L¹(μ)`. For every pairwise disjoint sequence `(Aₙ)` of measurable sets,
+`∫ x in Aₙ, |f(x)| ∂μ` tends to zero as `n → ∞`, uniformly for `f ∈ F`. -/
+theorem tendstoUniformly_setIntegral_norm_of_almostOrderBounded
+    {F : Set (Lp ℝ 1 μ)} (hF : AlmostOrderBounded F) {s : ℕ → Set α}
+    (hs : ∀ n, MeasurableSet (s n)) (hd : Pairwise (fun i j ↦ Disjoint (s i) (s j))) :
+    TendstoUniformly (fun n (f : F) ↦ ∫ a in s n, ‖f.1 a‖ ∂μ) (fun _ ↦ 0) Filter.atTop := by
+  refine Metric.tendstoUniformly_iff.mpr fun ε hε ↦ ?_
+  obtain ⟨u, _, hu⟩ := hF (ε / 2) (half_pos hε)
+  have hi := memLp_one_iff_integrable.mp (Lp.memLp u)
+  have hlim := (hasSum_integral_iUnion hs hd hi.norm.integrableOn).summable.tendsto_atTop_zero
+  filter_upwards [hlim.eventually_lt_const (half_pos hε)] with n hn
+  intro f
+  have hf := memLp_one_iff_integrable.mp (Lp.memLp f.1)
+  have h := eLpNorm_restrict_le_tail f.1 u (s n)
+  rw [eLpNorm_one_eq_lintegral_enorm hf.aestronglyMeasurable.restrict,
+    ← ofReal_integral_norm_eq_lintegral_enorm hf.integrableOn,
+    eLpNorm_one_eq_lintegral_enorm hi.aestronglyMeasurable.restrict,
+    ← ofReal_integral_norm_eq_lintegral_enorm hi.integrableOn,
+    ← ENNReal.ofReal_add (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg _)] at h
+  rw [dist_zero_left, Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+  have hle := (ENNReal.ofReal_le_ofReal_iff
+    (add_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg _))).mp h
+  linarith [hu f.1 f.2]
 
 end MeasureTheory.Lp

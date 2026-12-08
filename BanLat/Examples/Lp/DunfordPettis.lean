@@ -245,7 +245,8 @@ private def l1MapOfSumBound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
 /-- Given `f ∈ L¹(μ)` and a measurable set `s`, the function equal to the sign
 of `f` on `s` and zero elsewhere defines an element `g ∈ L∞(μ)`. Almost
 everywhere, `|g| ≤ 1ₛ` and `g * f = 1ₛ * |f|`. -/
-private lemma exists_signed_indicator {α : Type*} [MeasurableSpace α] {μ : Measure α}
+theorem MeasureTheory.Lp.exists_signed_indicator {α : Type*}
+    [MeasurableSpace α] {μ : Measure α}
     (f : Lp ℝ 1 μ) {s : Set α} (hs : MeasurableSet s) :
     ∃ g : Lp ℝ ∞ μ,
       (∀ᵐ x ∂μ, ‖g x‖ ≤ s.indicator (fun _ ↦ (1 : ℝ)) x) ∧
@@ -274,7 +275,8 @@ private lemma exists_signed_indicator {α : Type*} [MeasurableSpace α] {μ : Me
 /-- Let `s` be measurable and let `g ∈ L∞(μ)` satisfy `|g| ≤ 1ₛ` almost
 everywhere. For every `f ∈ L¹(μ)`, the absolute value of
 `∫ g * f ∂μ` is at most `∫ x in s, |f x| ∂μ`. -/
-private lemma norm_signed_pairing_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+theorem MeasureTheory.Lp.norm_signed_pairing_le {α : Type*}
+    [MeasurableSpace α] {μ : Measure α}
     {s : Set α} (hs : MeasurableSet s) (g : Lp ℝ ∞ μ)
     (hg : ∀ᵐ x ∂μ, ‖g x‖ ≤ s.indicator (fun _ ↦ (1 : ℝ)) x) (f : Lp ℝ 1 μ) :
     ‖(ContinuousLinearMap.mul ℝ ℝ).lpPairing μ ∞ 1 g f‖ ≤ ∫ x in s, ‖f x‖ ∂μ := by
@@ -307,7 +309,8 @@ private lemma sum_norm_signed_pairing_le {α : Type*} [MeasurableSpace α] {μ :
   have hf := (memLp_one_iff_integrable.mp (Lp.memLp f)).norm
   calc
     _ ≤ ∑ n ∈ t, ∫ x in s n, ‖f x‖ ∂μ :=
-      Finset.sum_le_sum fun n _ ↦ norm_signed_pairing_le (hs n) (g n) (hg n) f
+      Finset.sum_le_sum fun n _ ↦
+        MeasureTheory.Lp.norm_signed_pairing_le (hs n) (g n) (hg n) f
     _ = ∫ x in ⋃ n ∈ t, s n, ‖f x‖ ∂μ :=
       (integral_biUnion_finset t (fun n _ ↦ hs n) (fun i _ j _ hij ↦ hd hij)
         (fun _ _ ↦ hf.integrableOn)).symm
@@ -318,21 +321,26 @@ private lemma sum_norm_signed_pairing_le {α : Type*} [MeasurableSpace α] {μ :
 /-- Given a sequence `(f n)` in real `L¹(μ)` and pairwise disjoint measurable
 sets `s n`, there is a continuous linear map `T : L¹(μ) → ℓ¹(ℕ, ℝ)` such
 that the `n`-th coordinate of `T (f n)` is the integral of `|f n|` over
-`s n`. -/
-private lemma exists_signed_restriction_map {α : Type*} [MeasurableSpace α]
+`s n`. For every `v ∈ L¹(μ)`, the absolute value of the `n`-th coordinate
+of `T v` is at most the integral of `|v|` over `s n`. -/
+theorem MeasureTheory.Lp.exists_signed_restriction_map {α : Type*} [MeasurableSpace α]
     {μ : Measure α} (f : ℕ → Lp ℝ 1 μ) {s : ℕ → Set α}
     (hs : ∀ n, MeasurableSet (s n))
     (hd : _root_.Pairwise (fun i j ↦ Disjoint (s i) (s j))) :
     ∃ T : Lp ℝ 1 μ →L[ℝ] ℓ¹(ℕ, ℝ),
-      ∀ n, (T (f n) : ℕ → ℝ) n = ∫ x in s n, ‖f n x‖ ∂μ := by
-  choose g hg heq using fun n ↦ exists_signed_indicator (f n) (hs n)
+      (∀ n, (T (f n) : ℕ → ℝ) n = ∫ x in s n, ‖f n x‖ ∂μ) ∧
+      ∀ (v : Lp ℝ 1 μ) n, ‖(T v : ℕ → ℝ) n‖ ≤ ∫ x in s n, ‖v x‖ ∂μ := by
+  choose g hg heq using fun n ↦ MeasureTheory.Lp.exists_signed_indicator (f n) (hs n)
   let φ : ℕ → StrongDual ℝ (Lp ℝ 1 μ) :=
     fun n ↦ (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ ∞ 1 (g n)
-  refine ⟨l1MapOfSumBound φ (sum_norm_signed_pairing_le hs hd g hg), ?_⟩
-  intro n
-  change φ n (f n) = _
-  rw [ContinuousLinearMap.lpPairing_eq_integral]
-  exact (integral_congr_ae (heq n)).trans (integral_indicator (hs n))
+  refine ⟨l1MapOfSumBound φ (sum_norm_signed_pairing_le hs hd g hg), ?_, ?_⟩
+  · intro n
+    change φ n (f n) = _
+    rw [ContinuousLinearMap.lpPairing_eq_integral]
+    exact (integral_congr_ae (heq n)).trans (integral_indicator (hs n))
+  · intro v n
+    change ‖φ n v‖ ≤ _
+    exact MeasureTheory.Lp.norm_signed_pairing_le (hs n) (g n) (hg n) v
 
 /-- Let `(s n)` be a sequence of sets. For each `n`, retain only the points of
 `s n` that belong to no `s m` with `m > n`. The resulting sets are pairwise
@@ -535,7 +543,7 @@ theorem MeasureTheory.Lp.unifIntegrable_of_isCompact_closure {α : Type*}
     UnifIntegrable (fun f : F ↦ (f.1 : α → ℝ)) 1 μ := by
   by_contra h
   obtain ⟨ε, hε, f, s, hf, hs, hd, hlarge⟩ := exists_disjoint_witnesses h
-  obtain ⟨T, hT⟩ := exists_signed_restriction_map f hs hd
+  obtain ⟨T, hT, _⟩ := MeasureTheory.Lp.exists_signed_restriction_map f hs hd
   obtain ⟨a, _, k, hk, hlim⟩ := (WeakSpace.isCompact_iff_isSeqCompact.mp hF)
     (fun n ↦ subset_closure (mem_image_of_mem _ (hf n)))
   have hweak := (WeakSpace.map T).continuous.tendsto a |>.comp hlim
