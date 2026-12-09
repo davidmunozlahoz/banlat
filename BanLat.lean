@@ -140,6 +140,8 @@ import BanLat.Operators.OrderContinuous
 import BanLat.Operators.Orthomorphism
 import BanLat.Operators.Positive
 import BanLat.Operators.Regular
+import BanLat.Operators.RegularContinuous
+import BanLat.Operators.RegularNorm
 import BanLat.Operators.RieszKantorovich
 import BanLat.Operators.SigmaOrderContinuous
 import BanLat.Operators.StrictlyPositive
