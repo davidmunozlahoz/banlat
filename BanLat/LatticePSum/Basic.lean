@@ -2,7 +2,7 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.FunctionalCalculus
+import BanLat.Examples.CofK.FunctionalCalculus
 import BanLat.Pi
 
 /-!
@@ -125,24 +125,15 @@ theorem latticePSum_real {n : ℕ} (x : Fin n → ℝ) :
   letI := isUniformlyCompleteVectorLattice_of_banachLattice ℝ
   PosHomFunction.functionalCalculus_real x (pSumFunction p n)
 
-/-- Evaluation at a point preserves the vector lattice operations of continuous functions. -/
-private def continuousMapEval {K : Type*} [TopologicalSpace K] (k : K) :
-    VecLatHom C(K, ℝ) ℝ where
-  toFun f := f k
-  map_add' := fun _ _ ↦ rfl
-  map_smul' := fun _ _ ↦ rfl
-  map_sup' := fun _ _ ↦ rfl
-  map_inf' := fun _ _ ↦ rfl
-
 /-- A lattice p-sum of continuous functions is computed pointwise as a scalar p-norm. -/
 @[simp]
 theorem latticePSum_continuousMap_apply {K : Type*} [TopologicalSpace K] [CompactSpace K]
     {n : ℕ} (f : Fin n → C(K, ℝ)) (k : K) :
     (latticePSum p f) k = ‖WithLp.toLp p (fun i ↦ f i k)‖ :=
-  (latticePSum_map p (continuousMapEval k) f).trans (latticePSum_real p _)
+  PosHomFunction.functionalCalculus_continuousMap_apply f (pSumFunction p n) k
 
-/-- The lattice p-sum of multiplication of a family of continuous functions satisfy
-`$\left(\sum_{i\in I}|f_i * u|^p\right)^{1/p}=\left(\sum_{i\in I}|f_i|^p\right)^{1/p} * |u|$`. -/
+/-- Multiplying every function in a finite family by u multiplies its lattice p-sum by |u|:
+latticePSum p (fun i ↦ f i * u) = latticePSum p f * |u|. -/
 theorem latticePSum_mul_continuousMap {K : Type*} [TopologicalSpace K] [CompactSpace K]
     {n : ℕ} (f : Fin n → C(K, ℝ)) (u : C(K, ℝ)) :
     latticePSum p (fun i ↦ f i * u) = latticePSum p f * |u| := by
@@ -263,6 +254,22 @@ theorem latticePSum_le_sum_abs {n : ℕ} (x : Fin n → X) :
     simpa only [PiLp.norm_eq_of_L1, PiLp.toLp_apply, Real.norm_eq_abs]
       using norm_toLp_le_sum_abs p a
   exact ((PosHomFunction.functionalCalculus x).monotone hfun).trans_eq (latticePSum_one x)
+
+/-- A lattice p-sum of pairwise disjoint vectors equals the absolute value of their sum,
+including the exponent infinity. -/
+theorem latticePSum_eq_abs_sum_of_pairwise_isVLDisjoint {n : ℕ} (x : Fin n → X)
+    (hd : Pairwise fun i j ↦ IsVLDisjoint (x i) (x j)) :
+    latticePSum p x = |∑ i, x i| := by
+  have habs : |∑ i, x i| = ∑ i, |x i| := by
+    simpa only [one_smul, abs_one] using
+      abs_sum_of_pairwise_isVLDisjoint (α := fun _ ↦ (1 : ℝ)) hd
+  refine le_antisymm ((latticePSum_le_sum_abs p x).trans_eq habs.symm) ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp only [Fin.sum_univ_zero, abs_zero, latticePSum_fin_zero, le_refl]
+  have hdabs : Pairwise fun i j ↦ IsVLDisjoint |x i| |x j| :=
+    fun _ _ hij ↦ by simpa only [IsVLDisjoint, abs_abs] using hd hij
+  rw [habs, sum_eq_sup_of_pairwise_isVLDisjoint_of_nonneg hn (fun i ↦ abs_nonneg (x i)) hdabs]
+  exact Finset.sup'_le _ _ (fun i _ ↦ abs_le_latticePSum p x i)
 
 /-- The norm of a finite lattice p-sum is bounded by the sum of the individual norms. -/
 theorem norm_latticePSum_le_sum_norm {n : ℕ} (x : Fin n → X) :

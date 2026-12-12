@@ -118,7 +118,6 @@ import BanLat.L1repr.OrderContinuous
 import BanLat.L1repr.Positive
 import BanLat.LLexpr
 import BanLat.LatticePSum.Basic
-import BanLat.LatticePSum.Disjoint
 import BanLat.LatticePSum.Dual
 import BanLat.LatticePSum.Holder
 import BanLat.Limit.Direct

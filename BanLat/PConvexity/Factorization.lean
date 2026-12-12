@@ -24,7 +24,7 @@ variable {X : Type u} [NormedAddCommGroup X] [Lattice X]
 variable {Z : Type w} [NormedAddCommGroup Z] [Lattice Z]
   [IsOrderedAddMonoid Z] [BanachLattice Z]
 
-/-- The inverse image of the canonical copy of `X` under a lattice map into its bidual. -/
+/-- The inverse image under a lattice map of the canonical copy of `X` in its bidual. -/
 private def bidualPullback (A : Z →L[ℝ] BidualSpace X) (hA : IsVecLatHom A) :
     VectorSublattice Z where
   toSubmodule := (BidualSpace.inclusionVecLatHom (X := X)).range.toSubmodule.comap A.toLinearMap

@@ -19,15 +19,15 @@ variable {X Y : Type*} [NormedAddCommGroup X] [Lattice X]
 /-- A dense lattice homomorphism maps a positive order interval densely into the corresponding
 interval in its codomain. -/
 private lemma mem_closure_image_Icc (S : VecLatHom X Y) (hd : DenseRange S)
-    {x : X} (hx : 0 ≤ x) {y : Y} (hy : y ∈ Set.Icc 0 (S x)) :
-    y ∈ closure (S '' Set.Icc 0 x) := by
+    {x : X} (hx : 0 ≤ x) {y : Y} (hy : y ∈ [0, S x]_o) :
+    y ∈ closure (S '' [0, x]_o) := by
   let f : Y → Y := fun z ↦ (z ⊔ 0) ⊓ S x
   have hf : Continuous f := (continuous_id.sup continuous_const).inf continuous_const
   have hmem : f y ∈ closure (f '' Set.range S) :=
     hf.continuousAt.continuousWithinAt.mem_closure_image (hd y)
   have hfy : f y = y :=
     (congrArg (fun z : Y ↦ z ⊓ S x) (sup_eq_left.mpr hy.1)).trans (inf_eq_left.mpr hy.2)
-  have hsub : f '' Set.range S ⊆ S '' Set.Icc 0 x := by
+  have hsub : f '' Set.range S ⊆ S '' [0, x]_o := by
     rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
     exact ⟨(z ⊔ 0) ⊓ x, ⟨le_inf le_sup_right hx, inf_le_right⟩,
       by simp only [f, map_inf, map_sup, map_zero]⟩

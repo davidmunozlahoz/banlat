@@ -101,7 +101,7 @@ private def factorizationValues (q : ℝ≥0∞) [Fact (1 ≤ q)] (T : X →L[�
 
 /-- The supremum over scalar q-norms of operator images of families whose lattice q-sum is
 dominated by `|x|`, this defines the candidate factorization seminorm. -/
-private def factorizationNorm (q : ℝ≥0∞) [Fact (1 ≤ q)] (T : X →L[ℝ] E) (x : X) : ℝ :=
+private def factorizationSeminormValue (q : ℝ≥0∞) [Fact (1 ≤ q)] (T : X →L[ℝ] E) (x : X) : ℝ :=
   sSup (factorizationValues q T x)
 
 /-- Concavity bounds all scalar q-norms of operator images of families whose lattice q-sum is
@@ -120,38 +120,38 @@ private lemma zero_mem_factorizationValues (T : X →L[ℝ] E) (x : X) :
 
 /-- Every scalar q-norm of an operator image of a family whose lattice q-sum is dominated by `|x|`
 is bounded by the factorization seminorm. -/
-private lemma le_factorizationNorm {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T)
+private lemma le_factorizationSeminormValue {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T)
     {x : X} {n : ℕ} (y : Fin n → X) (hy : latticePSum q y ≤ |x|) :
-    ‖WithLp.toLp q (fun i ↦ ‖T (y i)‖)‖ ≤ factorizationNorm q T x :=
+    ‖WithLp.toLp q (fun i ↦ ‖T (y i)‖)‖ ≤ factorizationSeminormValue q T x :=
   le_csSup (factorizationValues_bddAbove hT x) ⟨n, y, hy, rfl⟩
 
 /-- The factorization seminorm is nonnegative. -/
-private lemma factorizationNorm_nonneg {T : X →L[ℝ] E} {C : ℝ}
-    (hT : ConcaveWith q C T) (x : X) : 0 ≤ factorizationNorm q T x :=
+private lemma factorizationSeminormValue_nonneg {T : X →L[ℝ] E} {C : ℝ}
+    (hT : ConcaveWith q C T) (x : X) : 0 ≤ factorizationSeminormValue q T x :=
   le_csSup (factorizationValues_bddAbove hT x) (zero_mem_factorizationValues T x)
 
 /-- The concavity constant of the operator `T` bounds the factorization seminorm by the original
 norm. -/
-private lemma factorizationNorm_le {T : X →L[ℝ] E} {C : ℝ}
-    (hT : ConcaveWith q C T) (x : X) : factorizationNorm q T x ≤ C * ‖x‖ :=
+private lemma factorizationSeminormValue_le {T : X →L[ℝ] E} {C : ℝ}
+    (hT : ConcaveWith q C T) (x : X) : factorizationSeminormValue q T x ≤ C * ‖x‖ :=
   csSup_le ⟨0, zero_mem_factorizationValues T x⟩ (fun _ ⟨n, y, hy, hr⟩ ↦
     hr ▸ (hT.2 n y).trans (mul_le_mul_of_nonneg_left (norm_le_norm_of_abs_le_abs
       ((abs_of_nonneg (latticePSum_nonneg q y)).trans_le hy)) hT.1))
 
 /-- Domination of absolute values implies domination of factorization seminorms. -/
-private lemma factorizationNorm_mono {T : X →L[ℝ] E} {C : ℝ}
+private lemma factorizationSeminormValue_mono {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) {x y : X} (hxy : |x| ≤ |y|) :
-    factorizationNorm q T x ≤ factorizationNorm q T y :=
+    factorizationSeminormValue q T x ≤ factorizationSeminormValue q T y :=
   csSup_le_csSup (factorizationValues_bddAbove hT y) ⟨0, zero_mem_factorizationValues T x⟩
     (fun _ ⟨n, z, hz, hr⟩ ↦ ⟨n, z, hz.trans hxy, hr⟩)
 
 /-- A singleton family shows that the factorization seminorm dominates the norm of the operator
 image. -/
-private lemma norm_apply_le_factorizationNorm {T : X →L[ℝ] E} {C : ℝ}
-    (hT : ConcaveWith q C T) (x : X) : ‖T x‖ ≤ factorizationNorm q T x := by
+private lemma norm_apply_le_factorizationSeminormValue {T : X →L[ℝ] E} {C : ℝ}
+    (hT : ConcaveWith q C T) (x : X) : ‖T x‖ ≤ factorizationSeminormValue q T x := by
   simpa only [PiLp.toLp_apply, norm_norm] using
     (PiLp.norm_apply_le (WithLp.toLp q (fun _ : Fin 1 ↦ ‖T x‖)) 0).trans
-      (le_factorizationNorm hT (x := x) (fun _ : Fin 1 ↦ x) (by simp))
+      (le_factorizationSeminormValue hT (x := x) (fun _ : Fin 1 ↦ x) (by simp))
 
 /-- The scalar q-norm of the image norms satisfies the triangle inequality for families. -/
 private lemma imageFamilyNorm_add_le (T : X →L[ℝ] E) {n : ℕ} (a b : Fin n → X) :
@@ -161,21 +161,22 @@ private lemma imageFamilyNorm_add_le (T : X →L[ℝ] E) {n : ℕ} (a b : Fin n 
     norm_add_le (WithLp.toLp q (fun i ↦ T (a i))) (WithLp.toLp q (fun i ↦ T (b i)))
 
 /-- The triangle inequality for the factorization seminorm. -/
-private lemma factorizationNorm_add_le {T : X →L[ℝ] E} {C : ℝ}
+private lemma factorizationSeminormValue_add_le {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) (x z : X) :
-    factorizationNorm q T (x + z) ≤ factorizationNorm q T x + factorizationNorm q T z := by
+    factorizationSeminormValue q T (x + z) ≤
+      factorizationSeminormValue q T x + factorizationSeminormValue q T z := by
   apply csSup_le ⟨0, zero_mem_factorizationValues T (x + z)⟩
   rintro _ ⟨n, y, hy, rfl⟩
   obtain ⟨a, b, hab, ha, hb⟩ := exists_latticePSum_split y (abs_nonneg x) (abs_nonneg z)
     (hy.trans (abs_add_le x z))
   simpa only [hab] using (imageFamilyNorm_add_le T a b).trans
-    (add_le_add (le_factorizationNorm hT a ha) (le_factorizationNorm hT b hb))
+    (add_le_add (le_factorizationSeminormValue hT a ha) (le_factorizationSeminormValue hT b hb))
 
 /-- The factorization seminorm vanishes at zero. -/
-private lemma factorizationNorm_zero {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T) :
-    factorizationNorm q T 0 = 0 :=
-  le_antisymm (by simpa only [norm_zero, mul_zero] using factorizationNorm_le hT 0)
-    (factorizationNorm_nonneg hT 0)
+private lemma factorizationSeminormValue_zero {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T) :
+    factorizationSeminormValue q T 0 = 0 :=
+  le_antisymm (by simpa only [norm_zero, mul_zero] using factorizationSeminormValue_le hT 0)
+    (factorizationSeminormValue_nonneg hT 0)
 
 /-- Scaling a family scales the scalar q-norm of its image norms by the absolute value of the
 scalar. -/
@@ -186,9 +187,9 @@ private lemma imageFamilyNorm_smul (T : X →L[ℝ] E) {n : ℕ} (a : Fin n → 
     Real.norm_eq_abs] using norm_smul r (WithLp.toLp q (fun i ↦ T (a i)))
 
 /-- Rescaling admissible families bounds the seminorm of a nonzero scalar multiple. -/
-private lemma factorizationNorm_smul_le_of_ne_zero {T : X →L[ℝ] E} {C : ℝ}
+private lemma factorizationSeminormValue_smul_le_of_ne_zero {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) (x : X) {r : ℝ} (hr : r ≠ 0) :
-    factorizationNorm q T (r • x) ≤ |r| * factorizationNorm q T x := by
+    factorizationSeminormValue q T (r • x) ≤ |r| * factorizationSeminormValue q T x := by
   apply csSup_le ⟨0, zero_mem_factorizationValues T (r • x)⟩
   rintro _ ⟨n, y, hy, rfl⟩
   have hy' : latticePSum q (fun i ↦ r⁻¹ • y i) ≤ |x| := by
@@ -200,40 +201,41 @@ private lemma factorizationNorm_smul_le_of_ne_zero {T : X →L[ℝ] E} {C : ℝ}
     simpa only [smul_smul, mul_inv_cancel₀ hr, one_smul] using
       imageFamilyNorm_smul (q := q) T (fun i ↦ r⁻¹ • y i) r
   exact hout.trans_le (mul_le_mul_of_nonneg_left
-    (le_factorizationNorm hT (fun i ↦ r⁻¹ • y i) hy') (abs_nonneg r))
+    (le_factorizationSeminormValue hT (fun i ↦ r⁻¹ • y i) hy') (abs_nonneg r))
 
 /-- The candidate factorization seminorm satisfies the scalar norm bound. -/
-private lemma factorizationNorm_smul_le {T : X →L[ℝ] E} {C : ℝ}
+private lemma factorizationSeminormValue_smul_le {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) (r : ℝ) (x : X) :
-    factorizationNorm q T (r • x) ≤ ‖r‖ * factorizationNorm q T x := by
+    factorizationSeminormValue q T (r • x) ≤ ‖r‖ * factorizationSeminormValue q T x := by
   by_cases hr : r = 0
-  · simp only [hr, zero_smul, factorizationNorm_zero hT, norm_zero, zero_mul, le_refl]
-  · simpa only [Real.norm_eq_abs] using factorizationNorm_smul_le_of_ne_zero hT x hr
+  · simp only [hr, zero_smul, factorizationSeminormValue_zero hT, norm_zero, zero_mul, le_refl]
+  · simpa only [Real.norm_eq_abs] using factorizationSeminormValue_smul_le_of_ne_zero hT x hr
 
 /-- The supremum over dominated families is a lattice seminorm for a q-concave operator. -/
 private def factorizationSeminorm {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T) :
     LatticeSeminorm X where
-  toSeminorm := Seminorm.ofSMulLE (factorizationNorm q T) (factorizationNorm_zero hT)
-    (factorizationNorm_add_le hT) (factorizationNorm_smul_le hT)
-  monotone_abs' := factorizationNorm_mono hT
+  toSeminorm := Seminorm.ofSMulLE (factorizationSeminormValue q T)
+    (factorizationSeminormValue_zero hT)
+    (factorizationSeminormValue_add_le hT) (factorizationSeminormValue_smul_le hT)
+  monotone_abs' := factorizationSeminormValue_mono hT
 
 /-- Dominated finite families approximate the factorization seminorm from below. -/
-private lemma exists_family_factorizationNorm_lt (T : X →L[ℝ] E) (x : X)
+private lemma exists_family_factorizationSeminormValue_lt (T : X →L[ℝ] E) (x : X)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (n : ℕ) (y : Fin n → X), latticePSum q y ≤ |x| ∧
-      factorizationNorm q T x < ‖WithLp.toLp q (fun i ↦ ‖T (y i)‖)‖ + ε := by
+      factorizationSeminormValue q T x < ‖WithLp.toLp q (fun i ↦ ‖T (y i)‖)‖ + ε := by
   obtain ⟨r, ⟨n, y, hy, hr⟩, h⟩ := exists_lt_of_lt_csSup
     ⟨0, zero_mem_factorizationValues (q := q) T x⟩
-    (sub_lt_self (factorizationNorm q T x) hε)
+    (sub_lt_self (factorizationSeminormValue q T x) hε)
   exact ⟨n, y, hy, sub_lt_iff_lt_add.mp (h.trans_eq hr.symm)⟩
 
-/-- families dominated separately by `|x_i|` can be combined into one family admissible for the
+/-- Families dominated separately by `|x_i|` can be combined into one family admissible for the
 seminorm at `latticePSum q x`. -/
 private lemma nested_imageFamilyNorm_le {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) {n : ℕ} (x : Fin n → X) (k : Fin n → ℕ)
     (y : ∀ i, Fin (k i) → X) (hy : ∀ i, latticePSum q (y i) ≤ |x i|) :
     ‖WithLp.toLp q (fun i ↦ ‖WithLp.toLp q (fun j ↦ ‖T (y i j)‖)‖)‖ ≤
-      factorizationNorm q T (latticePSum q x) := by
+      factorizationSeminormValue q T (latticePSum q x) := by
   classical
   let e := Fintype.equivFin (Σ i, Fin (k i))
   let z : Fin (Fintype.card (Σ i, Fin (k i))) → X := fun j ↦ y (e.symm j).1 (e.symm j).2
@@ -248,14 +250,14 @@ private lemma nested_imageFamilyNorm_le {T : X →L[ℝ] E} {C : ℝ}
   have hnorm : ‖WithLp.toLp q (fun i ↦ ‖WithLp.toLp q (fun j ↦ ‖T (y i j)‖)‖)‖ =
       ‖WithLp.toLp q (fun j ↦ ‖T (z j)‖)‖ := by
     simpa only [latticePSum_real, hz] using latticePSum_sigma q e (fun j ↦ ‖T (z j)‖)
-  exact hnorm.trans_le (le_factorizationNorm hT z hdom)
+  exact hnorm.trans_le (le_factorizationSeminormValue hT z hdom)
 
 /-- The factorization seminorm satisfies q-concavity with constant one. -/
-private lemma factorizationNorm_latticePSum {T : X →L[ℝ] E} {C : ℝ}
+private lemma factorizationSeminormValue_latticePSum {T : X →L[ℝ] E} {C : ℝ}
     (hT : ConcaveWith q C T) {n : ℕ} (x : Fin n → X) :
-    ‖WithLp.toLp q (fun i ↦ factorizationNorm q T (x i))‖ ≤
-      factorizationNorm q T (latticePSum q x) := by
-  have hcont : Continuous (fun δ : ℝ ↦ factorizationNorm q T (latticePSum q x) +
+    ‖WithLp.toLp q (fun i ↦ factorizationSeminormValue q T (x i))‖ ≤
+      factorizationSeminormValue q T (latticePSum q x) := by
+  have hcont : Continuous (fun δ : ℝ ↦ factorizationSeminormValue q T (latticePSum q x) +
       ‖WithLp.toLp q (fun _ : Fin n ↦ δ)‖) :=
     continuous_const.add (continuous_norm.comp ((PiLp.continuous_toLp q _).comp
       (continuous_pi fun _ ↦ continuous_id)))
@@ -264,12 +266,13 @@ private lemma factorizationNorm_latticePSum {T : X →L[ℝ] E} {C : ℝ}
     norm_zero, add_zero] at hlim
   apply ge_of_tendsto hlim
   filter_upwards [self_mem_nhdsWithin] with δ hδ
-  choose k y hy happ using fun i ↦ exists_family_factorizationNorm_lt (q := q) T (x i) hδ
+  choose k y hy happ using fun i ↦ exists_family_factorizationSeminormValue_lt (q := q) T (x i) hδ
   let a : Fin n → ℝ := fun i ↦ ‖WithLp.toLp q (fun j ↦ ‖T (y i j)‖)‖
-  have hnorm : ‖WithLp.toLp q (fun i ↦ factorizationNorm q T (x i))‖ ≤
+  have hnorm : ‖WithLp.toLp q (fun i ↦ factorizationSeminormValue q T (x i))‖ ≤
       ‖WithLp.toLp q (fun i ↦ a i + δ)‖ :=
-    norm_le_norm_of_abs_le_abs (fun i ↦ (abs_of_nonneg (factorizationNorm_nonneg hT (x i))).trans_le
-      ((happ i).le.trans (le_abs_self _)))
+    norm_le_norm_of_abs_le_abs (fun i ↦
+      (abs_of_nonneg (factorizationSeminormValue_nonneg hT (x i))).trans_le
+        ((happ i).le.trans (le_abs_self _)))
   exact (hnorm.trans (norm_add_le (WithLp.toLp q a) (WithLp.toLp q (fun _ : Fin n ↦ δ)))).trans
     (add_le_add (nested_imageFamilyNorm_le hT x k y hy) le_rfl)
 
@@ -291,14 +294,14 @@ private lemma factorizationSpace_concaveWith {T : X →L[ℝ] E} {C : ℝ}
       ‖latticePSum q (fun i ↦ (factorizationSeminorm hT).toCompletion (y i))‖
     simp only [← latticePSum_map q (factorizationSeminorm hT).toCompletion y,
       LatticeSeminorm.norm_toCompletion]
-    exact factorizationNorm_latticePSum hT y
+    exact factorizationSeminormValue_latticePSum hT y
 
 /-- The canonical map into the completion of the quotient induced by the factorization seminorm. -/
 private def factorizationMap {T : X →L[ℝ] E} {C : ℝ} (hT : ConcaveWith q C T) :
     X →L[ℝ] UniformSpace.Completion (factorizationSeminorm hT).Quotient :=
   (factorizationSeminorm hT).toCompletion.toLinearMap.mkContinuous C
     (fun x ↦ ((factorizationSeminorm hT).norm_toCompletion x).trans_le
-      (factorizationNorm_le hT x))
+      (factorizationSeminormValue_le hT x))
 
 /-- The operator extends contractively across the canonical map into the factorization space. -/
 private lemma exists_factorization_maps [CompleteSpace E] {T : X →L[ℝ] E} {C : ℝ}
@@ -310,9 +313,9 @@ private lemma exists_factorization_maps [CompleteSpace E] {T : X →L[ℝ] E} {C
   let S := T.toLinearMap.extendOfNorm R.toLinearMap
   have hdense : DenseRange R := (factorizationSeminorm hT).denseRange_toCompletion
   have hRnorm : ‖R‖ ≤ C := R.opNorm_le_bound hT.1 (fun x ↦
-    ((factorizationSeminorm hT).norm_toCompletion x).trans_le (factorizationNorm_le hT x))
+    ((factorizationSeminorm hT).norm_toCompletion x).trans_le (factorizationSeminormValue_le hT x))
   have hbound (x : X) : ‖T.toLinearMap x‖ ≤ 1 * ‖R.toLinearMap x‖ :=
-    (norm_apply_le_factorizationNorm hT x).trans_eq
+    (norm_apply_le_factorizationSeminormValue hT x).trans_eq
       (((factorizationSeminorm hT).norm_toCompletion x).symm.trans (one_mul _).symm)
   refine ⟨R, S, (factorizationSeminorm hT).toCompletion.isVecLatHom, hdense, hRnorm,
     LinearMap.opNorm_extendOfNorm_le hdense zero_le_one hbound, ?_⟩
