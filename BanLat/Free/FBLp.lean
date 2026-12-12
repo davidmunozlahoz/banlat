@@ -406,20 +406,6 @@ theorem denseRange_ofFVLv : DenseRange (ofFVLv p (E := E)) := by
     exact ⟨v, Subtype.ext hv⟩
   exact Dense.mono hι_range hι_dense
 
-private def realPosHomEval {n : ℕ} (x : Fin n → ℝ) : VecLatHom (posHomFunctions n) ℝ where
-  toFun f := f x
-  map_add' := by intros; rfl
-  map_smul' := by intros; rfl
-  map_sup' := by intros; rfl
-  map_inf' := by intros; rfl
-
-private lemma realPosHomFunctionalCalculus [IsUniformlyCompleteVectorLattice ℝ]
-    {n : ℕ} (x : Fin n → ℝ)
-    (h : posHomFunctions n) : PosHomFunction.functionalCalculus x h = h x := by
-  have heq := PosHomFunction.eq_functionalCalculus_of_map_coordinate x
-    (realPosHomEval x) (by intro i; rfl)
-  exact (DFunLike.congr_fun heq h).symm
-
 /-- Evaluating a lattice q-sum at an element of the dual gives the scalar `ℓ^q` norm of the
 evaluations on this element. The exponent `q` may differ from the exponent `p` defining the
 free lattice. -/
@@ -436,7 +422,7 @@ theorem latticePSum_apply (q : ℝ≥0∞) [Fact (1 ≤ q)] {n : ℕ}
       exact PosHomFunction.functionalCalculus_map (evalVecLatHom p φ) f
         (pSumFunction q n)
     _ = ‖WithLp.toLp q (fun i ↦ f i φ)‖ := by
-      rw [realPosHomFunctionalCalculus]
+      rw [PosHomFunction.functionalCalculus_real]
       rfl
 
 private lemma norm_swap {n m : ℕ} (a : Fin n → Fin m → ℝ) :
@@ -1482,10 +1468,8 @@ theorem universal_property_one (S : E →L[ℝ] X) :
 
 private lemma latticePSum_scalar_eval (T : VecLatHom X ℝ)
     {n : ℕ} (x : Fin n → X) :
-    T (latticePSum p x) = ‖WithLp.toLp p (fun i ↦ T (x i))‖ := by
-  rw [latticePSum_map]
-  let := isUniformlyCompleteVectorLattice_of_banachLattice ℝ
-  exact realPosHomFunctionalCalculus _ (pSumFunction p _)
+    T (latticePSum p x) = ‖WithLp.toLp p (fun i ↦ T (x i))‖ :=
+  (latticePSum_map p T x).trans (latticePSum_real p _)
 
 private def piLpEvalVec (n : ℕ) (i : Fin n) :
     VecLatHom (PiLp p (fun _ : Fin n ↦ ℝ)) ℝ where
@@ -1522,14 +1506,6 @@ theorem universal_property_piLp (n : ℕ)
         (∀ x, M (of p x) = S x) → M = L :=
   universal_property_of_fvl_bound p S ‖S‖ (norm_nonneg S) (fvl_lift_piLp_norm_le p n S)
 
-private def continuousMapEval {K : Type*} [TopologicalSpace K] (k : K) :
-    VecLatHom C(K, ℝ) ℝ where
-  toFun f := f k
-  map_add' := by intros; rfl
-  map_smul' := by intros; rfl
-  map_sup' := by intros; rfl
-  map_inf' := by intros; rfl
-
 private lemma convexWith_continuousMap {K : Type*}
     [TopologicalSpace K] [CompactSpace K] :
     IsPConvexWith p 1 C(K, ℝ) := by
@@ -1538,8 +1514,7 @@ private lemma convexWith_continuousMap {K : Type*}
   rw [one_mul]
   apply (ContinuousMap.norm_le _ (norm_nonneg _)).mpr
   intro k
-  change ‖continuousMapEval k (latticePSum p f)‖ ≤ _
-  rw [latticePSum_scalar_eval, norm_norm]
+  rw [latticePSum_continuousMap_apply, norm_norm]
   apply norm_le_norm_of_abs_le_abs
   intro i
   change |f i k| ≤ |‖f i‖|

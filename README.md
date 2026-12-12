@@ -66,9 +66,12 @@ A quick overview of the material available in the
 - [`LatticePSum/`](BanLat/LatticePSum): finite lattice p-sums, lattice Hölder inequalities,
   and dual lattice-sum estimates.
 - [`PConvexity/`](BanLat/PConvexity), [`QConcavity/`](BanLat/QConcavity): p-convex and q-concave
-  operators and Banach lattices, exponent monotonicity, and quotients by closed order ideals.
+  operators and Banach lattices, exponent monotonicity, quotients by closed order ideals,
+  and factorization through lattices with convexity or concavity constant one.
 - [`ConvexConcaveDuality.lean`](BanLat/ConvexConcaveDuality.lean): convexity-concavity
   duality for operators and Banach lattices, with equality of optimal constants.
+- [`DisjointEstimates/`](BanLat/DisjointEstimates): upper and lower estimates for disjoint vectors,
+  and the estimates implied by convexity and concavity.
 
 **Completions and representations.**
 - [`DedekindCompletion/`](https://github.com/davidmunozlahoz/banlat/tree/v4.35.0/BanLat/DedekindCompletion): construction, existence and uniqueness
