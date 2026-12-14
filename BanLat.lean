@@ -171,6 +171,13 @@ import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Independent
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.IndependentInfiniteSums
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Moments
 import BanLat.Probability.Distributions.Stable.Moments
+import BanLat.Projective.Basic
+import BanLat.Projective.Characterization
+import BanLat.Projective.Complemented
+import BanLat.Projective.EllOne
+import BanLat.Projective.Free
+import BanLat.Projective.Ideal
+import BanLat.Projective.Quotient
 import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
