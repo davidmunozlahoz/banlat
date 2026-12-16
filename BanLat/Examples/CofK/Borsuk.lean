@@ -2,8 +2,7 @@
 Authors: Javier Laguna-Ricart, Alberto Salguero-Alarcón
 -/
 
-import BanLat.Examples.CofK.Basic
-import BanLat.Operators.Complemented
+import BanLat.Examples.CofK.RegularOperators
 import Mathlib.Analysis.Convex.PartitionOfUnity
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Operator.Basic
@@ -196,29 +195,27 @@ theorem exists_positive_unital_extension (s : Set K) [CompactSpace s] [Nonempty 
 
 variable {L : Type*} [TopologicalSpace L] [CompactSpace L] [Nonempty L]
 
+/-- Every embedding of a nonempty compact space into a compact metrizable space
+admits a regular extension operator. -/
+theorem exists_regularExtensionOperator_of_isEmbedding (e : L → K) (he : IsEmbedding e) :
+    ∃ T : C(L, ℝ) →L[ℝ] C(K, ℝ), IsRegularExtensionOperator ⟨e, he.continuous⟩ T :=
+  let h : L ≃ₜ range e := he.toHomeomorph
+  letI : CompactSpace (range e) := isCompact_iff_compactSpace.mp (isCompact_range he.continuous)
+  let ⟨T, hT, hOne, hTf⟩ := exists_positive_unital_extension (range e)
+  have hsub : IsRegularExtensionOperator (subtypeVal (range e)) T :=
+    ⟨hT, hOne, fun f ↦ ContinuousMap.ext (hTf f)⟩
+  have hinv : IsRegularExtensionOperator ⟨h, h.continuous⟩
+      (compCLM ℝ ℝ ⟨h.symm, h.symm.continuous⟩) :=
+    ⟨positive_compCLM ⟨h.symm, h.symm.continuous⟩, rfl,
+      fun f ↦ ContinuousMap.ext fun x ↦ congrArg f (h.symm_apply_apply x)⟩
+  ⟨_, hsub.comp hinv⟩
+
 /-- If a nonempty compact space `L` embeds in a compact metrizable space `K`, then
 the space `C(L)` is positively 1-complemented in `C(K)`. -/
 theorem IsPositiveContractiveRetract.of_isEmbedding (e : L → K)
     (he : IsEmbedding e) :
-    ∃ J : C(L, ℝ) →L[ℝ] C(K, ℝ), PositiveComplemented.IsPositiveContractiveRetract J := by
-  let h : L ≃ₜ range e := he.toHomeomorph
-  let : CompactSpace (range e) := isCompact_iff_compactSpace.mp (isCompact_range he.continuous)
-  obtain ⟨T, hT, hOne, hTf⟩ := exists_positive_unital_extension (range e)
-  let J : C(L, ℝ) →L[ℝ] C(K, ℝ) :=
-    T.comp (ContinuousMap.compCLM ℝ ℝ ⟨h.symm, h.symm.continuous⟩)
-  let Q : C(K, ℝ) →L[ℝ] C(L, ℝ) := ContinuousMap.compCLM ℝ ℝ ⟨e, he.continuous⟩
-  have hJ : Positive J.toLinearMap := fun (f : C(L, ℝ)) hf ↦
-    hT (f.comp ⟨h.symm, h.symm.continuous⟩)
-      (ContinuousMap.le_def.mpr fun x ↦ ContinuousMap.le_def.mp hf (h.symm x))
-  have hQ : Positive Q.toLinearMap := fun (f : C(K, ℝ)) hf ↦
-    ContinuousMap.le_def.mpr fun x ↦ ContinuousMap.le_def.mp hf (e x)
-  have hJ1 : J 1 = 1 := hOne
-  let : Nonempty K := Nonempty.map e inferInstance
-  refine ⟨J, Q, hJ, hQ, ?_, (norm_eq_one_of_positive_of_map_one hJ hJ1).le,
-    (norm_eq_one_of_positive_of_map_one hQ rfl).le⟩
-  intro f
-  apply ContinuousMap.ext fun x ↦ ?_
-  exact (hTf (f.comp ⟨h.symm, h.symm.continuous⟩) (h x)).trans
-    (congrArg f (h.symm_apply_apply x))
+    ∃ J : C(L, ℝ) →L[ℝ] C(K, ℝ), PositiveComplemented.IsPositiveContractiveRetract J :=
+  (exists_regularExtensionOperator_of_isEmbedding e he).imp fun _ hT ↦
+    hT.isPositiveContractiveRetract
 
 end ContinuousMap

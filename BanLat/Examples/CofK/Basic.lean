@@ -168,6 +168,24 @@ theorem norm_eq_one_of_positive_of_map_one [Nonempty K] [Nonempty L]
   le_antisymm (norm_le_one_of_positive_of_map_one hT hOne) (by
     simpa only [hOne, norm_one, mul_one] using T.le_opNorm (1 : C(K, ℝ)))
 
+/-- A unital linear contraction between real C(K)-spaces is positive. -/
+theorem positive_of_norm_le_one_of_map_one
+    {T : C(K, ℝ) →L[ℝ] C(L, ℝ)} (hT : ‖T‖ ≤ 1) (hOne : T 1 = 1) :
+    Positive T.toLinearMap :=
+  fun f hf ↦
+    have hbound : ‖‖f‖ • (1 : C(K, ℝ)) - f‖ ≤ ‖f‖ :=
+      (ContinuousMap.norm_le _ (norm_nonneg f)).mpr fun x ↦
+        have hx := (Real.le_norm_self _).trans (f.norm_coe_le_norm x)
+        by simpa only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
+             smul_eq_mul, mul_one, Real.norm_of_nonneg (sub_nonneg.mpr hx)] using
+             sub_le_self ‖f‖ (show 0 ≤ f x from ContinuousMap.le_def.mp hf x)
+    ContinuousMap.le_def.mpr fun y ↦
+      have hy := ((T _).norm_coe_le_norm y).trans (T.le_of_opNorm_le_of_le hT hbound)
+      (sub_le_self_iff ‖f‖).mp (show ‖f‖ - T f y ≤ ‖f‖ from by
+        simpa only [map_sub, map_smul, hOne, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+          ContinuousMap.one_apply, smul_eq_mul, mul_one, one_mul] using
+          (Real.le_norm_self _).trans hy)
+
 end
 
 end ContinuousMap
