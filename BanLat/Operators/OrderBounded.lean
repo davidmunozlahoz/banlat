@@ -36,6 +36,13 @@ end Positive
 
 namespace IsOrderBounded
 
+/-- The composition of order-bounded linear maps is order bounded. -/
+theorem comp {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] {g : Y →ₗ[ℝ] Z} {f : X →ₗ[ℝ] Y}
+    (hg : IsOrderBounded g) (hf : IsOrderBounded f) : IsOrderBounded (g.comp f) := by
+  exact fun x hx ↦ (hf x hx).elim fun y ⟨hy, hf⟩ ↦
+    (hg y hy).elim fun z ⟨hz, hg⟩ ↦ ⟨z, hz, fun w hw ↦ hg (f w) (hf w hw)⟩
+
 /-- The sum of order bounded operators is order bounded. -/
 theorem add {f g : X →ₗ[ℝ] Y} (hf : IsOrderBounded f)
     (hg : IsOrderBounded g) :
@@ -156,6 +163,18 @@ private theorem toLinearMap_injective :
     Function.Injective (OrderBoundedHom.toLinearMap :
       OrderBoundedHom X Y → X →ₗ[ℝ] Y) := fun _ _ h =>
   ext fun x => congrFun (congrArg DFunLike.coe h) x
+
+/-- Composition of order-bounded operators. -/
+def comp {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] (g : OrderBoundedHom Y Z) (f : OrderBoundedHom X Y) :
+    OrderBoundedHom X Z :=
+  ⟨g.toLinearMap.comp f.toLinearMap, g.isOrderBounded'.comp f.isOrderBounded'⟩
+
+/-- Evaluation of a composition of order-bounded operators. -/
+@[simp]
+theorem comp_apply {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] (g : OrderBoundedHom Y Z) (f : OrderBoundedHom X Y) (x : X) :
+    g.comp f x = g (f x) := rfl
 
 /-- Bundle a positive linear operator as an `OrderBoundedHom`. -/
 def ofPositive (f : X →ₗ[ℝ] Y) (hf : Positive f) : OrderBoundedHom X Y :=
