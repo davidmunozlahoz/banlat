@@ -36,6 +36,15 @@ noncomputable def signedMeasureIntegral (μ : SignedMeasure K) (f : C(K, ℝ)) :
   ∫ x, f x ∂μ.toJordanDecomposition.posPart -
     ∫ x, f x ∂μ.toJordanDecomposition.negPart
 
+omit [CompactSpace K] [BorelSpace K] [T2Space K] in
+/-- Viewing a finite measure as a signed measure preserves the integral of a continuous
+real-valued function. -/
+@[simp]
+theorem signedMeasureIntegral_toSignedMeasure (ν : Measure K) [IsFiniteMeasure ν]
+    (f : C(K, ℝ)) : signedMeasureIntegral ν.toSignedMeasure f = ∫ x, f x ∂ν := by
+  simp only [signedMeasureIntegral, SignedMeasure.jordan_of_toSignedMeasure,
+    integral_zero_measure, sub_zero]
+
 omit [T2Space K] in
 /-- A continuous function on a compact space is integrable against any finite
 measure. -/
@@ -376,6 +385,32 @@ theorem integral_measureOfNonneg (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ
       (CompactlySupportedContinuousMap.continuousMapEquiv (β := ℝ) f) = φ f := rfl
   rw [happly] at h
   exact h
+
+omit [MeasurableSpace K] [BorelSpace K] [T2Space K] in
+/-- The norm of a positive functional on `C(K, ℝ)` is its value at the constant function `1`. -/
+theorem norm_eq_apply_one_of_nonneg {φ : StrongDual ℝ C(K, ℝ)} (hφ : 0 ≤ φ) :
+    ‖φ‖ = φ 1 :=
+  have hone : ‖(1 : C(K, ℝ))‖ ≤ 1 :=
+    (ContinuousMap.norm_le _ zero_le_one).mpr fun _ ↦ (norm_one : ‖(1 : ℝ)‖ = 1).le
+  have hpos : 0 ≤ φ 1 := apply_nonneg_of_nonneg hφ (ContinuousMap.le_def.mpr fun _ ↦ zero_le_one)
+  le_antisymm
+    (φ.opNorm_le_bound hpos fun f ↦
+      (ContinuousMap.abs_apply_le_norm_mul_one (φ := φ.toLinearMap) (nonneg_iff.mp hφ) f).trans_eq
+        (mul_comm _ _))
+    ((Real.le_norm_self _).trans ((φ.le_opNorm 1).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hone)))
+
+/-- The measure representing a positive functional `φ` on `C(K, ℝ)` has total mass `φ 1`. -/
+theorem measureOfNonneg_real_univ (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ) :
+    (φ.measureOfNonneg hφ).real Set.univ = φ 1 := by
+  simpa only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one] using
+    φ.integral_measureOfNonneg hφ 1
+
+/-- The measure representing a positive functional on `C(K, ℝ)` is a probability measure
+precisely when the functional is unital. -/
+theorem isProbabilityMeasure_measureOfNonneg_iff (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ) :
+    IsProbabilityMeasure (φ.measureOfNonneg hφ) ↔ φ 1 = 1 := by
+  rw [isProbabilityMeasure_iff_real, φ.measureOfNonneg_real_univ hφ]
 
 /-- The regular finite signed Borel measure corresponding to a continuous
 functional on `C(K, ℝ)`. -/
