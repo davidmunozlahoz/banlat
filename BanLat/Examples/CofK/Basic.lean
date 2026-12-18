@@ -1,5 +1,5 @@
 /-
-Authors: David Muñoz-Lahoz
+Authors: David Muñoz-Lahoz, Alberto Salguero-Alarcón
 -/
 
 import BanLat.AMSpace.Basic
@@ -121,8 +121,6 @@ namespace ContinuousMap
 
 /-! ## Positive operators -/
 
-section
-
 /-- A positive linear functional on `C(K, ℝ)` is bounded by its value at `1`
 times the supremum norm. -/
 theorem abs_apply_le_norm_mul_one {φ : C(K, ℝ) →ₗ[ℝ] ℝ}
@@ -140,7 +138,8 @@ variable {K L : Type*} [TopologicalSpace K] [TopologicalSpace L]
   [CompactSpace K] [CompactSpace L]
 
 omit [CompactSpace L] in
-/-- If T is a positive unital operator between real C(K)-spaces, then |Tf| ≤ ||f||·1. -/
+/-- A positive unital operator `T : C(K, ℝ) → C(L, ℝ)` satisfies
+`|T f| ≤ ‖f‖ • 1` for every `f ∈ C(K, ℝ)`. -/
 private lemma abs_apply_le_norm_smul_one {T : C(K, ℝ) →L[ℝ] C(L, ℝ)}
     (hT : Positive T.toLinearMap) (hOne : T 1 = 1) (f : C(K, ℝ)) :
     |T f| ≤ ‖f‖ • (1 : C(L, ℝ)) := by
@@ -149,8 +148,8 @@ private lemma abs_apply_le_norm_smul_one {T : C(K, ℝ) →L[ℝ] C(L, ℝ)}
     fun g hg ↦ ContinuousMap.le_def.mp (hT g hg) x
   simpa [hOne] using abs_apply_le_norm_mul_one hpos f
 
-/-- A positive unital operator between real C(K)-spaces is a contraction.
-This includes when either underlying compact space is empty. -/
+/-- A positive unital operator `T : C(K, ℝ) → C(L, ℝ)` is a contraction,
+even if `K` or `L` is empty. -/
 theorem norm_le_one_of_positive_of_map_one
     {T : C(K, ℝ) →L[ℝ] C(L, ℝ)} (hT : Positive T.toLinearMap) (hOne : T 1 = 1) :
     ‖T‖ ≤ 1 :=
@@ -160,15 +159,15 @@ theorem norm_le_one_of_positive_of_map_one
         ContinuousMap.smul_apply, ContinuousMap.one_apply, smul_eq_mul, mul_one] using
         ContinuousMap.le_def.mp (abs_apply_le_norm_smul_one hT hOne f) x
 
-/-- A positive unital operator between nonempty real continuous-function spaces
-has norm exactly 1. -/
+/-- If `K` and `L` are nonempty, every positive unital operator
+`T : C(K, ℝ) → C(L, ℝ)` has norm one. -/
 theorem norm_eq_one_of_positive_of_map_one [Nonempty K] [Nonempty L]
     {T : C(K, ℝ) →L[ℝ] C(L, ℝ)} (hT : Positive T.toLinearMap) (hOne : T 1 = 1) :
     ‖T‖ = 1 :=
   le_antisymm (norm_le_one_of_positive_of_map_one hT hOne) (by
     simpa only [hOne, norm_one, mul_one] using T.le_opNorm (1 : C(K, ℝ)))
 
-/-- A unital linear contraction between real C(K)-spaces is positive. -/
+/-- A unital linear contraction `T : C(K, ℝ) → C(L, ℝ)` is positive. -/
 theorem positive_of_norm_le_one_of_map_one
     {T : C(K, ℝ) →L[ℝ] C(L, ℝ)} (hT : ‖T‖ ≤ 1) (hOne : T 1 = 1) :
     Positive T.toLinearMap :=
@@ -185,7 +184,5 @@ theorem positive_of_norm_le_one_of_map_one
         simpa only [map_sub, map_smul, hOne, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
           ContinuousMap.one_apply, smul_eq_mul, mul_one, one_mul] using
           (Real.le_norm_self _).trans hy)
-
-end
 
 end ContinuousMap
