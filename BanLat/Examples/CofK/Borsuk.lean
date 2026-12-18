@@ -2,8 +2,7 @@
 Authors: Javier Laguna-Ricart, Alberto Salguero-Alarcón
 -/
 
-import BanLat.Examples.CofK.Basic
-import BanLat.Operators.Complemented
+import BanLat.Examples.CofK.RegularOperators
 import Mathlib.Analysis.Convex.PartitionOfUnity
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Operator.Basic
@@ -13,12 +12,16 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.Metrizable.Uniformity
 
 /-!
-# Positive extension operators
+# Borsuk's theorem on regular extension operators
 
-*Borsuk's theorem*: continuous real functions on a nonempty compact subset
-of a compact metrizable space admit a positive unital linear extension operator.
-A partition of unity on the complement gives extensions depending linearly on
-the original functions.
+Let `K` be a compact metrizable space. Every embedding `e : L → K` of a nonempty
+compact space `L` admits a regular extension operator `T : C(L, ℝ) → C(K, ℝ)`,
+that is, a positive unital linear right inverse of `e* : C(K, ℝ) → C(L, ℝ)`.
+
+The proof considers first a nonempty compact subset `s` of `K` and uses a partition
+of unity on `K ∖ s` to construct a regular extension operator for the inclusion `s ↪ K`.
+For a general embedding `e : L → K`, it then suffices to take `s = e(L)`.
+It follows that `C(L, ℝ)` is positively 1-complemented in `C(K, ℝ)`.
 -/
 
 open Set Topology
@@ -29,8 +32,8 @@ noncomputable section
 
 variable {K : Type*} [MetricSpace K] {s : Set K}
 
-/- A *distance lemma* choosing points that attains the distance to a certain closed set.
-This will be used to show that `extensionValue` provides a continuous function. -/
+/- The *distance lemma*. If `p` realizes the distance from `i` to `s` and `z` is close enough
+to `i`, then `dist p x ≤ 4 * dist z x` for every `x ∈ s`. -/
 private lemma sampling_dist_le {i z x p : K} (hx : x ∈ s)
     (hp : Metric.infDist i s = dist i p) (hz : dist i z < Metric.infDist i s / 2) :
     dist p x ≤ 4 * dist z x := by
@@ -40,7 +43,7 @@ private lemma sampling_dist_le {i z x p : K} (hx : x ∈ s)
   rw [dist_comm p i, ← hp] at hpx
   linarith
 
-/- If `s` is a nonempty closed subset of a compact metric space `K`, there is
+/- If `s` is a nonempty compact subset of a compact metric space `K`, there is
 a partition of unity on `K \ s` subordinate to balls centered at `i` with radius
 half the distance from `i` to `s`, together with nearest points `a i` in `s`
 satisfying the *distance lemma*. -/
@@ -179,8 +182,9 @@ end
 variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
   [TopologicalSpace.MetrizableSpace K]
 
-/-- *Borsuk's theorem*: Continuous real functions on a nonempty compact subset
-of a compact metrizable space admit a positive unital linear extension operator. -/
+/-- *Borsuk's theorem*. If `s` is a nonempty compact subset of a compact metrizable
+space `K`, the inclusion `s ↪ K` admits a regular extension operator
+`T : C(s, ℝ) → C(K, ℝ)`. -/
 theorem exists_positive_unital_extension (s : Set K) [CompactSpace s] [Nonempty s] :
     ∃ T : C(s, ℝ) →L[ℝ] C(K, ℝ), Positive T.toLinearMap ∧ T 1 = 1 ∧
       ∀ (f : C(s, ℝ)) (x : s), T f x = f x := by
@@ -196,29 +200,27 @@ theorem exists_positive_unital_extension (s : Set K) [CompactSpace s] [Nonempty 
 
 variable {L : Type*} [TopologicalSpace L] [CompactSpace L] [Nonempty L]
 
-/-- If a nonempty compact space `L` embeds in a compact metrizable space `K`, then
-the space `C(L)` is positively 1-complemented in `C(K)`. -/
+/-- Every embedding `e : L → K` of a nonempty compact space `L` into a compact metrizable
+space `K` admits a regular extension operator `T : C(L, ℝ) → C(K, ℝ)`. -/
+theorem exists_regularExtensionOperator_of_isEmbedding (e : L → K) (he : IsEmbedding e) :
+    ∃ T : C(L, ℝ) →L[ℝ] C(K, ℝ), IsRegularExtensionOperator ⟨e, he.continuous⟩ T :=
+  let h : L ≃ₜ range e := he.toHomeomorph
+  letI : CompactSpace (range e) := isCompact_iff_compactSpace.mp (isCompact_range he.continuous)
+  let ⟨T, hT, hOne, hTf⟩ := exists_positive_unital_extension (range e)
+  have hsub : IsRegularExtensionOperator (subtypeVal (range e)) T :=
+    ⟨hT, hOne, fun f ↦ ContinuousMap.ext (hTf f)⟩
+  have hinv : IsRegularExtensionOperator ⟨h, h.continuous⟩
+      (compCLM ℝ ℝ ⟨h.symm, h.symm.continuous⟩) :=
+    ⟨positive_compCLM ⟨h.symm, h.symm.continuous⟩, rfl,
+      fun f ↦ ContinuousMap.ext fun x ↦ congrArg f (h.symm_apply_apply x)⟩
+  ⟨_, hsub.comp hinv⟩
+
+/-- If `e : L → K` embeds a nonempty compact space `L` into a compact metrizable space `K`,
+then `C(L, ℝ)` is positively 1-complemented in `C(K, ℝ)`. -/
 theorem IsPositiveContractiveRetract.of_isEmbedding (e : L → K)
     (he : IsEmbedding e) :
-    ∃ J : C(L, ℝ) →L[ℝ] C(K, ℝ), PositiveComplemented.IsPositiveContractiveRetract J := by
-  let h : L ≃ₜ range e := he.toHomeomorph
-  let : CompactSpace (range e) := isCompact_iff_compactSpace.mp (isCompact_range he.continuous)
-  obtain ⟨T, hT, hOne, hTf⟩ := exists_positive_unital_extension (range e)
-  let J : C(L, ℝ) →L[ℝ] C(K, ℝ) :=
-    T.comp (ContinuousMap.compCLM ℝ ℝ ⟨h.symm, h.symm.continuous⟩)
-  let Q : C(K, ℝ) →L[ℝ] C(L, ℝ) := ContinuousMap.compCLM ℝ ℝ ⟨e, he.continuous⟩
-  have hJ : Positive J.toLinearMap := fun (f : C(L, ℝ)) hf ↦
-    hT (f.comp ⟨h.symm, h.symm.continuous⟩)
-      (ContinuousMap.le_def.mpr fun x ↦ ContinuousMap.le_def.mp hf (h.symm x))
-  have hQ : Positive Q.toLinearMap := fun (f : C(K, ℝ)) hf ↦
-    ContinuousMap.le_def.mpr fun x ↦ ContinuousMap.le_def.mp hf (e x)
-  have hJ1 : J 1 = 1 := hOne
-  let : Nonempty K := Nonempty.map e inferInstance
-  refine ⟨J, Q, hJ, hQ, ?_, (norm_eq_one_of_positive_of_map_one hJ hJ1).le,
-    (norm_eq_one_of_positive_of_map_one hQ rfl).le⟩
-  intro f
-  apply ContinuousMap.ext fun x ↦ ?_
-  exact (hTf (f.comp ⟨h.symm, h.symm.continuous⟩) (h x)).trans
-    (congrArg f (h.symm_apply_apply x))
+    ∃ J : C(L, ℝ) →L[ℝ] C(K, ℝ), PositiveComplemented.IsPositiveContractiveRetract J :=
+  (exists_regularExtensionOperator_of_isEmbedding e he).imp fun _ hT ↦
+    hT.isPositiveContractiveRetract
 
 end ContinuousMap
