@@ -16,7 +16,8 @@ import Mathlib.Topology.Metrizable.Uniformity
 
 Let `K` be a compact metrizable space. Every embedding `e : L → K` of a nonempty
 compact space `L` admits a regular extension operator `T : C(L, ℝ) → C(K, ℝ)`,
-that is, a positive unital linear right inverse of `e* : C(K, ℝ) → C(L, ℝ)`.
+that is, a positive unital linear right inverse of the composition map
+`e* : C(K, ℝ) → C(L, ℝ)` given by `e* f = f ∘ e`.
 
 The proof considers first a nonempty compact subset `s` of `K` and uses a partition
 of unity on `K ∖ s` to construct a regular extension operator for the inclusion `s ↪ K`.
