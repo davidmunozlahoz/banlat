@@ -8,13 +8,20 @@ import Mathlib.Tactic
 import Mathlib.Util.Qq
 
 /-!
-# The `llarith` tactic
+# The `llarith` and `llarith_reduce` tactics
 
 `llarith` proves lattice-linear identities and non-strict inequalities in vector
 lattices by reducing them to the corresponding statement over `ℝ`. It quotes the
 goal as an `LLexpr`, proves the real identity by expanding lattice operations to
 `max` and `min` and splitting cases, and transfers the result back with
 `LLexpr.vanishes_of_vanishes_real`.
+
+`llarith_reduce` performs the same transfer and introduces one real variable per
+atom, named `r₀`, `r₁`, … by default. After using it, the goal becomes the
+corresponding equality or inequality over `ℝ`. Unlike `llarith`, it leaves this
+goal for the user to prove. The tactic also accepts custom variable names:
+`llarith_reduce a b` names the first two variables `a` and `b`; any remaining
+variables receive default names.
 
 The supported expression language consists of vector-valued atoms, `0`, addition,
 subtraction, negation, real scalar multiplication, `⊔`, `⊓`, positive parts,
@@ -40,12 +47,22 @@ inductive Quoted where
   | var (idx : Nat)
   /-- Addition of quoted expressions. -/
   | add (lhs rhs : Quoted)
+  /-- Subtraction of quoted expressions. -/
+  | sub (lhs rhs : Quoted)
+  /-- Negation of a quoted expression. -/
+  | neg (arg : Quoted)
   /-- Real scalar multiplication of a quoted expression. -/
   | smul (coeff : Expr) (arg : Quoted)
   /-- Supremum of quoted expressions. -/
   | sup (lhs rhs : Quoted)
   /-- Infimum of quoted expressions. -/
   | inf (lhs rhs : Quoted)
+  /-- Positive part of a quoted expression. -/
+  | posPart (arg : Quoted)
+  /-- Negative part of a quoted expression. -/
+  | negPart (arg : Quoted)
+  /-- Absolute value of a quoted expression. -/
+  | abs (arg : Quoted)
   deriving BEq
 
 /-- The sign information about a quoted atom that `llarith` can use. -/
@@ -128,12 +145,12 @@ partial def quoteExpr (type : Expr) (e : Expr) : QuoteM Quoted := do
         return .var (← registerAtom e)
   | ``HSub.hSub =>
       if h : args.size = 6 then
-        return .add (← quoteExpr type args[4]) (.smul q((-1 : ℝ)) (← quoteExpr type args[5]))
+        return .sub (← quoteExpr type args[4]) (← quoteExpr type args[5])
       else
         return .var (← registerAtom e)
   | ``Neg.neg =>
       if h : args.size = 3 then
-        return .smul q((-1 : ℝ)) (← quoteExpr type args[2])
+        return .neg (← quoteExpr type args[2])
       else
         return .var (← registerAtom e)
   | ``HSMul.hSMul =>
@@ -156,18 +173,17 @@ partial def quoteExpr (type : Expr) (e : Expr) : QuoteM Quoted := do
         return .var (← registerAtom e)
   | ``PosPart.posPart =>
       if h : args.size = 3 then
-        return .sup (← quoteExpr type args[2]) .zero
+        return .posPart (← quoteExpr type args[2])
       else
         return .var (← registerAtom e)
   | ``NegPart.negPart =>
       if h : args.size = 3 then
-        return .sup (.smul q((-1 : ℝ)) (← quoteExpr type args[2])) .zero
+        return .negPart (← quoteExpr type args[2])
       else
         return .var (← registerAtom e)
   | ``abs =>
       if h : args.size = 4 then
-        let arg ← quoteExpr type args[3]
-        return .sup arg (.smul q((-1 : ℝ)) arg)
+        return .abs (← quoteExpr type args[3])
       else
         return .var (← registerAtom e)
   | _ =>
@@ -186,9 +202,14 @@ partial def Quoted.applySigns (signs : Array AtomSign) : Quoted → Quoted
       | some .nonpos => .smul q((-1 : ℝ)) (.sup (.smul q((-1 : ℝ)) (.var idx)) .zero)
       | _ => .var idx
   | .add lhs rhs => .add (lhs.applySigns signs) (rhs.applySigns signs)
+  | .sub lhs rhs => .sub (lhs.applySigns signs) (rhs.applySigns signs)
+  | .neg arg => .neg (arg.applySigns signs)
   | .smul coeff arg => .smul coeff (arg.applySigns signs)
   | .sup lhs rhs => .sup (lhs.applySigns signs) (rhs.applySigns signs)
   | .inf lhs rhs => .inf (lhs.applySigns signs) (rhs.applySigns signs)
+  | .posPart arg => .posPart (arg.applySigns signs)
+  | .negPart arg => .negPart (arg.applySigns signs)
+  | .abs arg => .abs (arg.applySigns signs)
 
 /-- Test whether an elaborated scalar coefficient is definitionally `-1`. -/
 def isNegOneCoeff (coeff : Expr) : TacticM Bool := do
@@ -205,6 +226,8 @@ partial def Quoted.simplify : Quoted → TacticM Quoted
       | .zero, rhs => return rhs
       | lhs, .zero => return lhs
       | _, _ => return .add lhs rhs
+  | .sub lhs rhs => return .sub (← lhs.simplify) (← rhs.simplify)
+  | .neg arg => return .neg (← arg.simplify)
   | .smul coeff arg => do
       let arg ← arg.simplify
       match arg with
@@ -239,6 +262,9 @@ partial def Quoted.simplify : Quoted → TacticM Quoted
         | lhs, .inf a b =>
             if a == lhs || b == lhs then return rhs else return .inf lhs rhs
         | _, _ => return .inf lhs rhs
+  | .posPart arg => return .posPart (← arg.simplify)
+  | .negPart arg => return .negPart (← arg.simplify)
+  | .abs arg => return .abs (← arg.simplify)
 
 /-- Convert an array of optional sign information to the sign array used by quotation. -/
 def AtomSignInfo.toSigns (infos : Array (Option AtomSignInfo)) : Array AtomSign :=
@@ -309,12 +335,54 @@ partial def Quoted.toLLexpr (arity : Nat) : Quoted → TacticM Expr
         throwError "llarith internal error: variable index out of bounds"
   | .add lhs rhs => do
       mkAppM ``LLexpr.add #[← lhs.toLLexpr arity, ← rhs.toLLexpr arity]
+  | .sub lhs rhs => do
+      mkAppM ``LLexpr.add #[← lhs.toLLexpr arity,
+        ← mkAppM ``LLexpr.smul #[q((-1 : ℝ)), ← rhs.toLLexpr arity]]
+  | .neg arg => do
+      mkAppM ``LLexpr.smul #[q((-1 : ℝ)), ← arg.toLLexpr arity]
   | .smul coeff arg => do
       mkAppM ``LLexpr.smul #[coeff, ← arg.toLLexpr arity]
   | .sup lhs rhs => do
       mkAppM ``LLexpr.sup #[← lhs.toLLexpr arity, ← rhs.toLLexpr arity]
   | .inf lhs rhs => do
       mkAppM ``LLexpr.inf #[← lhs.toLLexpr arity, ← rhs.toLLexpr arity]
+  | .posPart arg => do
+      mkAppM ``LLexpr.sup #[← arg.toLLexpr arity,
+        ← mkAppOptM ``LLexpr.zero #[some (mkNatLit arity)]]
+  | .negPart arg => do
+      mkAppM ``LLexpr.sup
+        #[← mkAppM ``LLexpr.smul #[q((-1 : ℝ)), ← arg.toLLexpr arity],
+          ← mkAppOptM ``LLexpr.zero #[some (mkNatLit arity)]]
+  | .abs arg => do
+      let argE ← arg.toLLexpr arity
+      mkAppM ``LLexpr.sup #[argE, ← mkAppM ``LLexpr.smul #[q((-1 : ℝ)), argE]]
+
+/-- Interpret quoted syntax over `ℝ`, retaining its user-facing operations. -/
+partial def Quoted.toRealExpr (r : Expr) (arity : Nat) : Quoted → TacticM Expr
+  | .zero => pure q((0 : ℝ))
+  | .var idx =>
+      if idx < arity then
+        whnf (mkApp r (mkFinExpr idx arity))
+      else
+        throwError "llarith internal error: variable index out of bounds"
+  | .add lhs rhs => do
+      mkAppM ``HAdd.hAdd #[← lhs.toRealExpr r arity, ← rhs.toRealExpr r arity]
+  | .sub lhs rhs => do
+      mkAppM ``HSub.hSub #[← lhs.toRealExpr r arity, ← rhs.toRealExpr r arity]
+  | .neg arg => do
+      mkAppM ``Neg.neg #[← arg.toRealExpr r arity]
+  | .smul coeff arg => do
+      mkAppM ``HMul.hMul #[coeff, ← arg.toRealExpr r arity]
+  | .sup lhs rhs => do
+      mkAppM ``Max.max #[← lhs.toRealExpr r arity, ← rhs.toRealExpr r arity]
+  | .inf lhs rhs => do
+      mkAppM ``Min.min #[← lhs.toRealExpr r arity, ← rhs.toRealExpr r arity]
+  | .posPart arg => do
+      mkAppM ``PosPart.posPart #[← arg.toRealExpr r arity]
+  | .negPart arg => do
+      mkAppM ``NegPart.negPart #[← arg.toRealExpr r arity]
+  | .abs arg => do
+      mkAppM ``_root_.abs #[← arg.toRealExpr r arity]
 
 /-- Build the finite tuple of vector-valued atoms used to evaluate the quoted `LLexpr`s.
 
@@ -366,19 +434,64 @@ def proveRealVanishes (hreal : MVarId) : TacticM Unit := do
 
 If `asLe` is true, the quoted equality has the form `lhs ⊔ rhs = rhs` and is
 post-processed as a proof of `lhs ≤ rhs`. -/
-def closeByTransfer (type : Expr) (lhsQ rhsQ : Quoted) (atoms : Array Expr) (asLe hasSigns : Bool) :
+def closeByTransfer (type : Expr) (lhsQ rhsQ : Quoted) (atoms : Array Expr)
+    (asLe hasSigns auto : Bool) :
     TacticM Unit := do
   let arity := atoms.size
   let lhsE ← instantiateMVars (← lhsQ.toLLexpr arity)
   let rhsE ← instantiateMVars (← rhsQ.toLLexpr arity)
-  let diffE ←
-    instantiateMVars (← mkAppM ``LLexpr.add #[lhsE, ← mkAppM ``LLexpr.smul #[q((-1 : ℝ)), rhsE]])
-  let hrealType ← mkAppM ``LLexpr.Vanishes #[q(ℝ), diffE]
-  let hreal ← mkFreshExprMVar hrealType .syntheticOpaque `llarith_real
-  proveRealVanishes hreal.mvarId!
-  let hreal ← instantiateMVars hreal
+  let transferLhsE ← if asLe then mkAppM ``LLexpr.sup #[lhsE, rhsE] else pure lhsE
   let tuple ← mkFinFun type atoms
-  let proof ← mkAppM ``LLexpr.eval_eq_of_vanishes_real #[tuple, lhsE, rhsE, hreal]
+  let diffE ← instantiateMVars (← mkAppM ``LLexpr.add
+    #[transferLhsE, ← mkAppM ``LLexpr.smul #[q((-1 : ℝ)), rhsE]])
+  let hrealType ← mkAppM ``LLexpr.Vanishes #[q(ℝ), diffE]
+  let (hreal, scalarGoal) ← if auto then do
+    let hreal ← mkFreshExprMVar hrealType .syntheticOpaque `llarith_real
+    proveRealVanishes hreal.mvarId!
+    pure (← instantiateMVars hreal, none)
+  else do
+    let finType ← mkAppM ``Fin #[mkNatLit arity]
+    let rType ← mkArrow finType q(ℝ)
+    let scalarDecls := (Array.range arity).map fun i =>
+      (Name.mkSimple s!"r{i.toSubscriptString}", q(ℝ))
+    let scalarType ← withLocalDeclsDND scalarDecls fun scalars => do
+      let r ← mkFinFun q(ℝ) scalars
+      let lhs ← lhsQ.toRealExpr r arity
+      let rhs ← rhsQ.toRealExpr r arity
+      let relation ← if asLe then mkAppM ``LE.le #[lhs, rhs] else mkEq lhs rhs
+      mkForallFVars scalars relation
+    let hscalar ← mkFreshExprMVar scalarType .syntheticOpaque `llarith_scalar
+    let scalarProof ← withLocalDeclD `r rType fun r => do
+      let args := (Array.range arity).map fun i => mkApp r (mkFinExpr i arity)
+      mkLambdaFVars #[r] (mkAppN hscalar args)
+    let scalarProofType ← inferType scalarProof
+    let hreal ← mkFreshExprMVar hrealType .syntheticOpaque `llarith_real
+    let savedGoals ← getGoals
+    let scalarName := `llarith_scalar_fact
+    let (_, goal) ←
+      (← hreal.mvarId!.assert scalarName scalarProofType scalarProof).intro1P
+    setGoals [goal]
+    let scalarIdent := mkIdent scalarName
+    if asLe then
+      evalTactic (← `(tactic|
+        intro r;
+        simpa only [LLexpr.eval_zero, LLexpr.eval_var, LLexpr.eval_add,
+          LLexpr.eval_smul, LLexpr.eval_sup, LLexpr.eval_inf,
+          neg_one_smul, smul_eq_mul, neg_one_mul, sub_eq_add_neg, abs,
+          posPart_def, negPart_def] using
+          sub_eq_zero.mpr (sup_eq_right.mpr ($scalarIdent r))))
+    else
+      evalTactic (← `(tactic|
+        intro r;
+        simpa only [LLexpr.eval_zero, LLexpr.eval_var, LLexpr.eval_add,
+          LLexpr.eval_smul, LLexpr.eval_sup, LLexpr.eval_inf,
+          neg_one_smul, smul_eq_mul, neg_one_mul, sub_eq_add_neg, abs,
+          posPart_def, negPart_def] using
+          sub_eq_zero.mpr ($scalarIdent r)))
+    setGoals savedGoals
+    pure (← instantiateMVars hreal, some hscalar.mvarId!)
+  let proof ← mkAppM ``LLexpr.eval_eq_of_vanishes_real
+    #[tuple, transferLhsE, rhsE, hreal]
   let proofType ← inferType proof
   let transferName := `llarith_transfer
   let (_, goal) ← (← (← getMainGoal).assert transferName proofType proof).intro1P
@@ -429,9 +542,11 @@ def closeByTransfer (type : Expr) (lhsQ rhsQ : Quoted) (atoms : Array Expr) (asL
       all_goals first
         | exact $hIdent:ident
         | convert $hIdent:ident using 1 <;> abel_nf))
+  if let some scalarGoal := scalarGoal then
+    setGoals [scalarGoal]
 
-/-- Implementation of the user-facing `llarith` tactic. -/
-def evalLlarith : TacticM Unit := withMainContext do
+/-- Implementation shared by `llarith` and `llarith_reduce`. -/
+def evalLlarith (auto : Bool) : TacticM Unit := withMainContext do
   let target ← instantiateMVars (← getMainTarget)
   let targetWhnf ← whnf target
   if let some (_, lhs, rhs) := targetWhnf.eq? <|> target.eq? then
@@ -448,7 +563,7 @@ def evalLlarith : TacticM Unit := withMainContext do
     let signs := AtomSignInfo.toSigns signInfos
     let hasSigns := signInfos.any Option.isSome
     closeByTransfer type (← (lhsQ.applySigns signs).simplify)
-      (← (rhsQ.applySigns signs).simplify) state.atoms false hasSigns
+      (← (rhsQ.applySigns signs).simplify) state.atoms false hasSigns auto
   else if let some (type, lhs, rhs) := targetWhnf.le? <|> target.le? then
     unless ← withReducible (isDefEq type (← inferType lhs)) do
       throwError "llarith internal error: malformed inequality goal"
@@ -463,8 +578,8 @@ def evalLlarith : TacticM Unit := withMainContext do
     assertAtomSignFacts signInfos
     let signs := AtomSignInfo.toSigns signInfos
     let hasSigns := signInfos.any Option.isSome
-    closeByTransfer type (← ((Quoted.sup lhsQ rhsQ).applySigns signs).simplify)
-      (← (rhsQ.applySigns signs).simplify) state.atoms true hasSigns
+    closeByTransfer type (← (lhsQ.applySigns signs).simplify)
+      (← (rhsQ.applySigns signs).simplify) state.atoms true hasSigns auto
   else
     throwUnsupportedTarget
 
@@ -473,14 +588,77 @@ def evalLlarith : TacticM Unit := withMainContext do
 The tactic supports equality and non-strict inequality goals built from vector-valued atoms,
 `0`, `+`, `-`, unary negation, real scalar multiplication, `⊔`, `⊓`, positive and negative
 parts, and absolute values. It also uses atom-level sign hypotheses of the form `0 ≤ x`,
-`x ≤ 0`, `0 < x`, or `x < 0`.
--/
-elab "llarith" : tactic => evalLlarith
+`x ≤ 0`, `0 < x`, or `x < 0`. -/
+elab "llarith" : tactic => evalLlarith true
+
+/-- Introduce quantified real scalars with optional user names and fresh `r₀`, `r₁`, … defaults.
+Report excess names using the supplied tactic name. -/
+def introRealScalars (tacticName : String) (names : Array (TSyntax `ident)) :
+    TacticM Unit := do
+  let mut goal ← getMainGoal
+  let arity := (← goal.getType).getForallArity
+  if names.size > arity then
+    throwError "{tacticName} expected at most {arity} scalar names, but received {names.size}"
+  for i in [:arity] do
+    let name ← if h : i < names.size then
+      pure names[i].getId
+    else
+      goal.withContext do
+        pure ((← getLCtx).getUnusedName (Name.mkSimple s!"r{i.toSubscriptString}"))
+    let (fvar, nextGoal) ← goal.intro name
+    goal := nextGoal
+    if h : i < names.size then
+      goal.withContext <| Term.addLocalVarInfo names[i] (mkFVar fvar)
+  replaceMainGoal [goal]
+
+/-- Reduce to a real goal and introduce scalars named `r₀`, `r₁`, … by default.
+`llarith_reduce a b` names the first scalars; remaining names are generated freshly.
+Supplying more names than atoms is an error. -/
+elab "llarith_reduce" names:(ppSpace colGt ident)* : tactic => do
+  evalLlarith false
+  introRealScalars "llarith_reduce" names
 
 end Tactic
 
 end LLexpr
 
 section Tests
+
+/-- I include these just because I'm (really) happy on how the display
+goal window looks with them. TO DO: delete them! -/
+
+private lemma real_abs_abs_add_sub_abs_sub (a b : ℝ) :
+    |(|a + b| - |a - b|)| = 2 * min |a| |b| := by
+  simp only [abs, max_def, min_def]
+  split_ifs <;> linarith
+
+variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+  [VectorLattice E]
+
+example (u v : E) :
+    |(|u + v| - |u - v|)| = (2 : ℝ) • (|u| ⊓ |v|) := by
+  llarith_reduce
+  exact real_abs_abs_add_sub_abs_sub _ _
+
+example (u v : E) : |u + v| ≤ |u| + |v| := by
+  llarith_reduce a b
+  exact abs_add_le a b
+
+example (u v w : E) : u + (v ⊓ w) = (u + v) ⊓ (u + w) := by
+  llarith_reduce a b c
+  simp [min_def]
+  split_ifs <;> linarith
+
+example (u v w : E) : |u + v + w| ≤ |u| + |v| + |w| := by
+  llarith_reduce
+  have h₁ := abs_add_le r₀ r₁
+  have h₂ := abs_add_le (r₀ + r₁) r₂
+  exact h₂.trans (add_le_add_left h₁ _)
+
+example (u v w z : E) :
+    u + ((v ⊓ w) ⊔ z) = ((u + v) ⊓ (u + w)) ⊔ (u + z) := by
+  llarith_reduce
+  simp [min_def, max_def]
+  split_ifs <;> linarith
 
 end Tests
