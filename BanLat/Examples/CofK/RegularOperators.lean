@@ -11,9 +11,9 @@ import Mathlib.Topology.TietzeExtension
 # Regular averaging and extension operators
 
 Let `K` and `L` be compact Hausdorff spaces. Given `θ : L → K` a continuous map,
-we will write `θ* : C(K, ℝ) → C(L, ℝ)` for the map `θ* f = f ∘ θ`.
+we write `θ* : C(K, ℝ) → C(L, ℝ)` for the map `θ* f = f ∘ θ`.
 
-For continuous maps `π : L → K` and `e : L → K`, we have
+For continuous maps `π : L → K` and `e : L → K`, we prove:
 
  - `π` is onto ↔ `π*` is an isometric embedding.
  - `e` is an embedding ↔ `e*` is onto.
@@ -32,6 +32,7 @@ namespace ContinuousMap
 variable {K L : Type*} [TopologicalSpace K] [TopologicalSpace L]
 
 /-! ## Composition operators -/
+
 /-- For every continuous map `θ : L → K`,
 the composition operator `θ* : C(K, ℝ) → C(L, ℝ)` is positive. -/
 lemma positive_compCLM (θ : C(L, K)) : Positive (compCLM ℝ ℝ θ).toLinearMap :=
@@ -76,6 +77,7 @@ theorem surjective_compCLM_iff [CompactSpace L] [T2Space L] [T2Space K] [NormalS
     fun he f ↦ f.exists_extension (e.continuous.isClosedEmbedding he.injective)⟩
 
 /-! ## Regular averaging and extension operators -/
+
 /-- A regular averaging operator `T : C(L, ℝ) → C(K, ℝ)` for a continuous map `π : L → K`
 is a positive unital left inverse of `π*`. -/
 def IsRegularAveragingOperator (π : C(L, K)) (T : C(L, ℝ) →L[ℝ] C(K, ℝ)) : Prop :=
