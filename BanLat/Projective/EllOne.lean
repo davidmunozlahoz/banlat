@@ -2,7 +2,7 @@
 Authors: Pedro Tradacete
 -/
 
-import BanLat.Projective.Quotient
+import BanLat.Preliminaries.Quotient
 import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 

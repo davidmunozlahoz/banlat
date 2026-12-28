@@ -3,7 +3,7 @@ Authors: Pedro Tradacete
 -/
 
 import BanLat.Operators.Hom
-import BanLat.Projective.Quotient
+import BanLat.Preliminaries.Quotient
 
 /-!
 # Projective Banach lattices

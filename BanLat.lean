@@ -157,6 +157,7 @@ import BanLat.Preliminaries.ContinuousLinearMap
 import BanLat.Preliminaries.DensityCharacter
 import BanLat.Preliminaries.EberleinSmulian
 import BanLat.Preliminaries.HasNoAtoms
+import BanLat.Preliminaries.Quotient
 import BanLat.Preliminaries.Regularity
 import BanLat.Preliminaries.SignedMeasure
 import BanLat.Probability.AtomlessRealization
@@ -177,7 +178,6 @@ import BanLat.Projective.Complemented
 import BanLat.Projective.EllOne
 import BanLat.Projective.Free
 import BanLat.Projective.Ideal
-import BanLat.Projective.Quotient
 import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
