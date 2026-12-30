@@ -46,8 +46,7 @@ theorem continuous_weakStar_iff (μ : K → MofK L) :
 
 omit [T2Space L] [MeasurableSpace L] [BorelSpace L] in
 /-- A weak-* continuous map `μ : K → C(L, ℝ)*` defines a bounded linear
-operator `T : C(L, ℝ) → C(K, ℝ)`. Boundedness of `T` follows from the
-Banach-Steinhaus theorem. -/
+operator `T : C(L, ℝ) → C(K, ℝ)`. -/
 private lemma exists_operator_of_continuous_eval
     (μ : K → StrongDual ℝ C(L, ℝ)) (hc : ∀ f, Continuous fun x ↦ μ x f) :
     ∃ T : C(L, ℝ) →L[ℝ] C(K, ℝ), ∀ f x, T f x = μ x f :=
