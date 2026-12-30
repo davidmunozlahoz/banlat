@@ -171,6 +171,7 @@ import BanLat.Preliminaries.EberleinSmulian
 import BanLat.Preliminaries.HasNoAtoms
 import BanLat.Preliminaries.PiLpDualPairing
 import BanLat.Preliminaries.PiLpDuality
+import BanLat.Preliminaries.Quotient
 import BanLat.Preliminaries.Regularity
 import BanLat.Preliminaries.SignedMeasure
 import BanLat.Probability.AtomlessRealization
@@ -185,6 +186,12 @@ import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Independent
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.IndependentInfiniteSums
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Moments
 import BanLat.Probability.Distributions.Stable.Moments
+import BanLat.Projective.Basic
+import BanLat.Projective.Characterization
+import BanLat.Projective.Complemented
+import BanLat.Projective.EllOne
+import BanLat.Projective.Free
+import BanLat.Projective.Ideal
 import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
