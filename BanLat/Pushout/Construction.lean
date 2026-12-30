@@ -4,6 +4,7 @@ Authors: Pedro Tradacete
 
 import BanLat.Free.FBL
 import BanLat.Pushout.Basic
+import BanLat.Quotient
 
 /-!
 # Construction of push-outs of Banach lattices

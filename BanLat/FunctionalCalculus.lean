@@ -943,6 +943,21 @@ end PosHomFunction
 
 namespace PosHomFunction
 
+/-- Evaluation at a scalar tuple preserves the vector lattice operations. -/
+private def realEval {n : ℕ} (x : Fin n → ℝ) : VecLatHom (posHomFunctions n) ℝ where
+  toFun f := f x
+  map_add' := fun _ _ ↦ rfl
+  map_smul' := fun _ _ ↦ rfl
+  map_sup' := fun _ _ ↦ rfl
+  map_inf' := fun _ _ ↦ rfl
+
+/-- Positively homogeneous functional calculus on a tuple of real numbers is evaluation. -/
+theorem functionalCalculus_real [IsUniformlyCompleteVectorLattice ℝ]
+    {n : ℕ} (x : Fin n → ℝ) (f : posHomFunctions n) :
+    functionalCalculus x f = f x := by
+  exact (DFunLike.congr_fun
+    (eq_functionalCalculus_of_map_coordinate x (realEval x) (fun _ ↦ rfl)) f).symm
+
 variable {n : ℕ} {X : Type u} {Y : Type v}
   [AddCommGroup X] [Lattice X] [IsOrderedAddMonoid X] [VectorLattice X]
   [IsUniformlyCompleteVectorLattice X]
