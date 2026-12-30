@@ -605,15 +605,19 @@ theorem abs_apply_le_norm (f : posHomFunctions n) (x : ellInfinityUnitSphere n) 
     |f x| ≤ ‖f‖ := by
   simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (restrict f) x
 
+/-- The absolute value of a positively homogeneous function is bounded by the sup norm of
+the tuple times the norm of the function on the unit sphere. -/
+theorem abs_apply_le_norm_mul_norm (f : posHomFunctions n) (x : Fin n → ℝ) :
+    |f x| ≤ ‖x‖ * ‖f‖ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [eq_norm_smul_unit f hx, smul_eq_mul, abs_mul, abs_of_nonneg (norm_nonneg x)]
+  exact mul_le_mul_of_nonneg_left (abs_apply_le_norm f (unitNormalize x hx)) (norm_nonneg x)
+
 /-- Evaluation is bounded by the tuple norm times the sphere norm of the function. -/
-theorem norm_apply_le_norm_mul_norm (f : posHomFunctions n) (r : Fin n → ℝ) :
-    ‖f r‖ ≤ ‖r‖ * ‖f‖ := by
-  by_cases hr : r = 0
-  · simp [hr]
-  · rw [eq_norm_smul_unit f hr, norm_smul, Real.norm_of_nonneg (norm_nonneg r)]
-    exact mul_le_mul_of_nonneg_left
-      (by simpa only [Real.norm_eq_abs] using abs_apply_le_norm f (unitNormalize r hr))
-      (norm_nonneg r)
+theorem norm_apply_le_norm_mul_norm (f : posHomFunctions n) (x : Fin n → ℝ) :
+    ‖f x‖ ≤ ‖x‖ * ‖f‖ := by
+  simpa only [Real.norm_eq_abs] using abs_apply_le_norm_mul_norm f x
 
 /-! ### Density of lattice-linear restrictions on the real unit sphere -/
 
@@ -822,22 +826,9 @@ private theorem abs_le_norm_smul_unit (f : posHomFunctions n) :
     |f| ≤ ‖f‖ • extend 1 := by
   intro r
   by_cases hr : r = 0
-  · subst r
-    simp
-  · have hscale : ‖r‖ • (unitNormalize r hr : Fin n → ℝ) = r := by
-      simpa only [unitNormalize] using
-        norm_smul_normalize (⟨r, hr⟩ : {x : Fin n → ℝ // x ≠ 0})
-    have hf := map_smul_of_nonneg f ‖r‖ (norm_nonneg r) (unitNormalize r hr)
-    rw [hscale] at hf
-    have hu : radialExtension (1 : C(ellInfinityUnitSphere n, ℝ)) r = ‖r‖ := by
-      rw [radialExtension_of_ne 1 hr]
-      simp
-    change |f r| ≤ ‖f‖ * radialExtension 1 r
-    rw [hf, hu, abs_smul, abs_of_nonneg (norm_nonneg r)]
-    simp only [smul_eq_mul]
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right (abs_apply_le_norm f (unitNormalize r hr))
-      (norm_nonneg r)
+  · simp [hr]
+  change |f r| ≤ ‖f‖ * radialExtension 1 r
+  simpa [hr, mul_comm] using abs_apply_le_norm_mul_norm f r
 
 omit [IsUniformlyCompleteVectorLattice X] in
 /-- For every vector lattice homomorphism `V` from `posHomFunctions n` into `X`,
