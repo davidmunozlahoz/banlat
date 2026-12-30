@@ -14,11 +14,6 @@ import Mathlib.Topology.MetricSpace.HausdorffAlexandroff
 
 Every separable real Banach lattice embeds lattice isometrically into the space
 of continuous functions from Cantor space into `L¹(0, 1)`.
-
-A countable family of band projections in the bidual produces successive disjoint
-decompositions of a quasi-interior point. We pair each fragment with a moving
-interval whose length is given by evaluation at a positive functional. The spans
-of these pairs form an increasing sequence of graphs of lattice isometries.
 -/
 
 noncomputable section
