@@ -214,6 +214,7 @@ import BanLat.Reflexive.Basic
 import BanLat.Reflexive.SequenceSpaces
 import BanLat.Reflexive.c0ell1Characterization
 import BanLat.RieszDec
+import BanLat.SeparableUniversal
 import BanLat.SequenceCopies
 import BanLat.Substructures.Band.BandProjection.Basic
 import BanLat.Substructures.Band.BandProjection.Complete
