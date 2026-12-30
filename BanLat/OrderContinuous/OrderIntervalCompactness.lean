@@ -141,7 +141,7 @@ private theorem exists_positive_interval_separating_sequence
 
 /-- Every positive order interval in an order-continuous Banach lattice admits a
 positive continuous functional that vanishes only at zero on that interval. -/
-private theorem exists_positive_interval_strict_functional
+theorem exists_positive_interval_strict_functional
     [IsOrderContinuousNorm X] (e : X) (he : 0 ≤ e) :
     ∃ φ : StrongDual ℝ X, 0 ≤ φ ∧
       ∀ y : X, 0 ≤ y → y ≤ e → φ y = 0 → y = 0 := by
@@ -221,7 +221,12 @@ private lemma positive_interval_tendsto_zero_of_summable
     (by simpa only [abs_of_nonneg (hr n), abs_of_nonneg (hzpos n)] using hrz n))
     (by simpa only [hbzero, norm_zero] using ht.norm)
 
-private lemma positive_interval_uniform_norm_control
+/-- Let `X` be a real Banach lattice with order-continuous norm, let `e : X`,
+and let `φ` be a positive continuous linear functional on `X`. Suppose that
+`φ(y) = 0` implies `y = 0` whenever `0 ≤ y ≤ e`. Then for every `ε > 0`
+there exists `δ > 0` such that `‖y‖ < ε` for every `y` with `0 ≤ y ≤ e`
+and `φ(y) < δ`. -/
+theorem positive_interval_uniform_norm_control
     [IsOrderContinuousNorm X] (e : X) (φ : StrongDual ℝ X) (hφ : 0 ≤ φ)
     (hsep : ∀ y : X, 0 ≤ y → y ≤ e → φ y = 0 → y = 0) :
     ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧

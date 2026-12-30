@@ -28,7 +28,8 @@ private structure ConstructionState (X : Type*) [NormedAddCommGroup X] [NormedSp
   functionals : Finset (StrongDual ℝ X)
   norm_functionals : ∀ f ∈ functionals, ‖f‖ < 1
 
-private lemma isBounded_preimage_of_isSeqCompact
+/-- A weakly sequentially compact subset of a real normed space is norm bounded. -/
+theorem isBounded_preimage_of_isSeqCompact
     {s : Set (WeakSpace ℝ X)} (hs : IsSeqCompact s) :
     IsBounded ((toWeakSpace ℝ X) ⁻¹' s) := by
   let J : X →L[ℝ] StrongDual ℝ (StrongDual ℝ X) :=

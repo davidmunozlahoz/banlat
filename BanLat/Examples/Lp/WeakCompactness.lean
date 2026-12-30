@@ -26,7 +26,7 @@ open scoped Pointwise ENNReal
 
 universe u
 
-namespace MeasureTheory.Lp
+namespace NormedSpace
 
 /-- If every point of `s` is at norm distance at most `ε` from some point of a weakly compact
 set `K`, then every point in the weak-star closure of `J(s)` is at norm distance at most `ε`
@@ -55,7 +55,7 @@ private theorem closure_inclusion_subset_add_closedBall
 /-- If for every `ε > 0`, there is a weakly compact set `K` such that every point of
 `s` is at norm distance at most `ε` from some point of `K`, then the weak-star closure
 of `J(s)` is contained in `J(E)`, where `J` is the canonical embedding into the bidual. -/
-private theorem closure_subset_range_of_weak_approximation
+theorem closure_subset_range_of_weak_approximation
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     (s : Set E)
     (happrox : ∀ ε > (0 : ℝ), ∃ K : Set E,
@@ -77,6 +77,10 @@ private theorem closure_subset_range_of_weak_approximation
     (NormedSpace.inclusionInDoubleDualLi ℝ y) < ε
   simpa only [_root_.dist_eq_norm, add_sub_cancel_left] using
     (mem_closedBall_zero_iff.mp hz).trans_lt (half_lt_self hε)
+
+end NormedSpace
+
+namespace MeasureTheory.Lp
 
 variable {Ω : Type u} [MeasurableSpace Ω]
 
@@ -184,7 +188,7 @@ theorem isCompact_closure_toWeakSpace_of_uniformIntegrable
     (hAt : UnifTight (fun f : A ↦ (f.1 : Ω → ℝ)) 1 μ) :
     IsCompact (closure (toWeakSpace ℝ (Lp ℝ 1 μ) '' A)) := by
   refine NormedSpace.isCompact_closure_of_isBounded ℝ (Lp ℝ 1 μ) _ ?_
-    (closure_subset_range_of_weak_approximation A
+    (NormedSpace.closure_subset_range_of_weak_approximation A
       (fun _ hε ↦ exists_weakly_compact_approximation μ A hA hAt hε))
   rw [preimage_image_eq _ (toWeakSpace ℝ (Lp ℝ 1 μ)).injective,
     isBounded_iff_forall_norm_le]

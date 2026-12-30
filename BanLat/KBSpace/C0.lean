@@ -62,8 +62,9 @@ private lemma le_of_inf_posPart_zero (a e t : X) (ha : 0 ≤ a) (ht : 0 ≤ t)
   have h : (a - t)⁺ ≤ 0 := hz ▸ le_inf h₁ h₂
   exact sub_nonpos.mp (posPart_eq_zero.mp (le_antisymm h (posPart_nonneg _)))
 
-/-- The overlap of the part of `q` above `K • e` with `e` is bounded by `K⁻¹ • q`. -/
-private lemma cutoff_le (q e : X) (hq : 0 ≤ q) (he : 0 ≤ e) (K : ℝ) (hK : 0 < K) :
+/-- Let `q` and `e` be nonnegative elements of `X`, and let `K > 0` be a real
+scalar. Then `(q - K • e)⁺ ⊓ e ≤ K⁻¹ • q`. -/
+theorem posPart_sub_smul_inf_le (q e : X) (hq : 0 ≤ q) (he : 0 ≤ e) (K : ℝ) (hK : 0 < K) :
     (q - K • e)⁺ ⊓ e ≤ K⁻¹ • q := by
   have hi : 0 ≤ K⁻¹ := inv_nonneg.mpr hK.le
   refine le_of_inf_posPart_zero _ e _ (le_inf (posPart_nonneg _) he)
@@ -84,7 +85,7 @@ private lemma overlap_le (p q e : X) (hp : 0 ≤ p) (hpq : p ≤ q) (he : 0 ≤ 
   have h : (q - p) ⊓ e ≤ (q ⊓ (K • e) - p ⊓ (K • e)) + ((q - K • e)⁺ ⊓ e) := by
     rw [add_inf]
     exact le_inf (inf_le_left.trans hdiff) (inf_le_right.trans (le_add_of_nonneg_left hr))
-  exact h.trans (add_le_add le_rfl (cutoff_le q e (hp.trans hpq) he K hK))
+  exact h.trans (add_le_add le_rfl (posPart_sub_smul_inf_le q e (hp.trans hpq) he K hK))
 
 /-- For `0 ≤ p ≤ q`, `0 ≤ e`, and `K > 0`, the norm of `(q - p) ⊓ e` is bounded by
 the norm of the difference between the truncations `q ⊓ (K • e)` and `p ⊓ (K • e)`,
@@ -228,30 +229,37 @@ private lemma tsum_overlapAllowance_le {ε : ℝ} (hε : 0 ≤ ε) (n : ℕ) :
   nlinarith [pow_le_one₀ (by norm_num : 0 ≤ (1 / 2 : ℝ))
     (by norm_num : (1 / 2 : ℝ) ≤ 1) (n := n)]
 
-private lemma exists_overlap_correction {d : ℕ → X} (hd : ∀ n, 0 ≤ d n)
-    {ε : ℝ} (hε : 0 < ε)
-    (hover : ∀ n m, n ≠ m → ‖d n ⊓ d m‖ ≤ overlapAllowance ε n m) :
-    ∃ r : ℕ → X, (∀ n, 0 ≤ r n) ∧ (∀ n, ‖r n‖ ≤ ε / 4) ∧
+/-- Let `(dₙ)` be a sequence of nonnegative elements of `X`. Suppose that
+`b n m ≥ 0` for all `n` and `m`, that `∑' m, b n m` is summable for every `n`,
+and that `‖dₙ ⊓ dₘ‖ ≤ b n m` whenever `n ≠ m`. Then there exists a sequence
+`(rₙ)` of nonnegative elements of `X` such that `dₙ ⊓ dₘ ≤ rₙ` whenever
+`n ≠ m` and `‖rₙ‖ ≤ ∑' m, b n m` for every `n`. -/
+theorem exists_overlap_correction {d : ℕ → X} (hd : ∀ n, 0 ≤ d n)
+    {b : ℕ → ℕ → ℝ} (hb : ∀ n m, 0 ≤ b n m) (hs : ∀ n, Summable (b n))
+    (hover : ∀ n m, n ≠ m → ‖d n ⊓ d m‖ ≤ b n m) :
+    ∃ r : ℕ → X, (∀ n, 0 ≤ r n) ∧ (∀ n, ‖r n‖ ≤ ∑' m, b n m) ∧
       ∀ n m, n ≠ m → d n ⊓ d m ≤ r n := by
   let o (n m : ℕ) : X := if m = n then 0 else d n ⊓ d m
   have ho (n m : ℕ) : 0 ≤ o n m :=
     ite_nonneg le_rfl (le_inf (hd n) (hd m))
-  have hob (n m : ℕ) : ‖o n m‖ ≤ overlapAllowance ε n m := by
+  have hob (n m : ℕ) : ‖o n m‖ ≤ b n m := by
     dsimp only [o]
     split_ifs with h
-    · simpa only [norm_zero] using (overlapAllowance_pos hε n m).le
+    · simpa only [norm_zero] using hb n m
     · exact hover n m (Ne.symm h)
   have hsum (n : ℕ) : Summable (fun m ↦ ‖o n m‖) :=
-    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hob n) (summable_overlapAllowance ε n)
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hob n) (hs n)
   refine ⟨fun n ↦ ∑' m, o n m, fun n ↦ tsum_nonneg (ho n), ?_, ?_⟩
   · exact fun n ↦ (norm_tsum_le_tsum_norm (hsum n)).trans
-      (((hsum n).tsum_le_tsum (hob n) (summable_overlapAllowance ε n)).trans
-        (tsum_overlapAllowance_le hε.le n))
+      ((hsum n).tsum_le_tsum (hob n) (hs n))
   · exact fun n m h ↦ by simpa only [o, ite_eq_right (Ne.symm h)] using
       (hsum n).of_norm.le_tsum m (fun k _ ↦ ho n k)
 
 omit [BanachLattice X] in
-private lemma disjoint_positive_remainders {d r : ℕ → X}
+/-- Let `(dₙ)` and `(rₙ)` be sequences in `X` such that `dₙ ⊓ dₘ ≤ rₙ`
+whenever `n ≠ m`. Then the sequence of positive parts `(dₙ - rₙ)⁺`
+is pairwise lattice-disjoint. -/
+theorem disjoint_positive_remainders {d r : ℕ → X}
     (hover : ∀ n m, n ≠ m → d n ⊓ d m ≤ r n) :
     Pairwise fun n m ↦ IsVLDisjoint (d n - r n)⁺ (d m - r m)⁺ := by
   have hle (n m : ℕ) (h : n ≠ m) : (d n - r n)⁺ ≤ (d n - d m)⁺ := by
@@ -289,12 +297,14 @@ private lemma exists_disjoint_of_not_cauchy [IsOrderContinuousNorm X]
     (by simpa only [dist_eq_norm] using hbad)
   let d (n : ℕ) := u (b n) - u (a n)
   have hd (n : ℕ) : 0 ≤ d n := sub_nonneg.mpr (hm (hab n))
-  obtain ⟨r, hr, hrnorm, hrle⟩ := exists_overlap_correction hd hε hover
+  obtain ⟨r, hr, hrnorm, hrle⟩ := exists_overlap_correction hd
+    (fun n m ↦ (overlapAllowance_pos hε n m).le) (summable_overlapAllowance ε) hover
   let v (n : ℕ) := (d n - r n)⁺
   have hv (n : ℕ) : 0 ≤ v n := posPart_nonneg _
   have hvle (n : ℕ) : v n ≤ d n := sup_le (sub_le_self _ (hr n)) (hd n)
   refine ⟨v, ε / 2, half_pos hε, hv, disjoint_positive_remainders hrle,
-    fun n ↦ norm_posPart_sub_ge (hd n) hε (hnorm n) (hrnorm n), fun s ↦ ?_⟩
+    fun n ↦ norm_posPart_sub_ge (hd n) hε (hnorm n)
+      ((hrnorm n).trans (tsum_overlapAllowance_le hε.le n)), fun s ↦ ?_⟩
   have hs : (∑ n ∈ s, v n) ≤ u (a (s.sup id + 1)) :=
     (Finset.sum_le_sum fun n _ ↦ hvle n).trans (block_sums_le u hu hm a b hab hba s)
   refine (norm_le_norm_of_abs_le_abs ?_).trans (hC (a (s.sup id + 1)))

@@ -222,26 +222,6 @@ theorem MeasureTheory.Lp.isCompact_closure_of_unifIntegrable {α : Type*}
     (weaklyCompact_approximation_of_uniformIntegrable
       (Lp.uniformIntegrable_of_isBounded_of_unifIntegrable hbounded hF))
 
-/-- Let `φ` be a sequence of continuous linear functionals on `E`. If every
-finite sum of the absolute values `|φ n x|` is bounded by `‖x‖`, then
-`x ↦ (φ n x)ₙ` defines a continuous linear map into `ℓ¹(ℕ, ℝ)` with
-operator norm at most one. -/
-private def l1MapOfSumBound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (φ : ℕ → StrongDual ℝ E)
-    (hφ : ∀ x : E, ∀ s : Finset ℕ, ∑ n ∈ s, ‖φ n x‖ ≤ ‖x‖) :
-    E →L[ℝ] ℓ¹(ℕ, ℝ) := by
-  let T : E →ₗ[ℝ] ℓ¹(ℕ, ℝ) :=
-    { toFun := fun x ↦ ⟨fun n ↦ φ n x, memℓp_gen' (p := 1) (C := ‖x‖) (by
-        intro s
-        simpa only [ENNReal.toReal_one, Real.rpow_one] using hφ x s)⟩
-      map_add' := fun x y ↦ by ext n; exact map_add (φ n) x y
-      map_smul' := fun a x ↦ by ext n; exact map_smul (φ n) a x }
-  refine T.mkContinuous 1 fun x ↦ ?_
-  rw [one_mul]
-  apply lp.norm_le_of_forall_sum_le (by norm_num) (norm_nonneg x)
-  intro s
-  simpa [T] using hφ x s
-
 /-- Given `f ∈ L¹(μ)` and a measurable set `s`, the function equal to the sign
 of `f` on `s` and zero elsewhere defines an element `g ∈ L∞(μ)`. Almost
 everywhere, `|g| ≤ 1ₛ` and `g * f = 1ₛ * |f|`. -/
@@ -328,7 +308,8 @@ private lemma exists_signed_restriction_map {α : Type*} [MeasurableSpace α]
   choose g hg heq using fun n ↦ exists_signed_indicator (f n) (hs n)
   let φ : ℕ → StrongDual ℝ (Lp ℝ 1 μ) :=
     fun n ↦ (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ ∞ 1 (g n)
-  refine ⟨l1MapOfSumBound φ (sum_norm_signed_pairing_le hs hd g hg), ?_⟩
+  refine ⟨lp.l1MapOfSumBound φ zero_le_one (by
+    simpa only [one_mul] using sum_norm_signed_pairing_le hs hd g hg), ?_⟩
   intro n
   change φ n (f n) = _
   rw [ContinuousLinearMap.lpPairing_eq_integral]
@@ -508,26 +489,6 @@ private lemma exists_disjoint_witnesses {α : Type*} [MeasurableSpace α]
   dsimp only at heq ⊢
   linarith
 
-/-- Let `(u n)` be a sequence in `ℓ¹(ℕ, ℝ)` that converges in norm to `a`, and
-let `k : ℕ → ℕ` be strictly increasing. Then the absolute value of the
-`k n`-th coordinate of `u n` tends to zero as `n → ∞`. -/
-private lemma tendsto_diagonal_norm_zero {u : ℕ → ℓ¹(ℕ, ℝ)} {a : ℓ¹(ℕ, ℝ)}
-    (hu : Filter.Tendsto u Filter.atTop (𝓝 a)) {k : ℕ → ℕ} (hk : StrictMono k) :
-    Filter.Tendsto (fun n ↦ ‖u n (k n)‖) Filter.atTop (𝓝 0) := by
-  have ha : Summable (fun i ↦ ‖a i‖) := by
-    simpa using (lp.memℓp a).summable (by norm_num : 0 < (1 : ℝ≥0∞).toReal)
-  have hka := ha.tendsto_atTop_zero.comp hk.tendsto_atTop
-  have hdiff : Filter.Tendsto (fun n ↦ ‖u n - a‖) Filter.atTop (𝓝 0) := by
-    simpa using (hu.sub_const a).norm
-  apply squeeze_zero (fun n ↦ norm_nonneg _) ?_ (by simpa using hdiff.add hka)
-  intro n
-  calc
-    ‖u n (k n)‖ = ‖(u n - a) (k n) + a (k n)‖ := by simp
-    _ ≤ ‖(u n - a) (k n)‖ + ‖a (k n)‖ := norm_add_le _ _
-    _ ≤ ‖u n - a‖ + ‖a (k n)‖ :=
-      add_le_add (lp.norm_apply_le_norm (by norm_num : (1 : ℝ≥0∞) ≠ 0)
-        (u n - a) (k n)) le_rfl
-
 /-- A relatively weakly compact family in real `L¹` is equi-integrable. -/
 theorem MeasureTheory.Lp.unifIntegrable_of_isCompact_closure {α : Type*}
     [MeasurableSpace α] {μ : Measure α} {F : Set (Lp ℝ 1 μ)}
@@ -542,7 +503,7 @@ theorem MeasureTheory.Lp.unifIntegrable_of_isCompact_closure {α : Type*}
   have hnorm : Filter.Tendsto (fun n ↦ T (f (k n))) Filter.atTop
       (𝓝 (T ((toWeakSpace ℝ (Lp ℝ 1 μ)).symm a))) :=
     lp.tendsto_l1_of_weak_tendsto hweak
-  have hdiag := tendsto_diagonal_norm_zero hnorm hk
+  have hdiag := lp.tendsto_diagonal_norm_zero hnorm hk
   have hlower (n) : ε ≤ ‖T (f (k n)) (k n)‖ := by
     rw [hT]
     exact (hlarge (k n)).le.trans (le_abs_self _)
