@@ -219,4 +219,44 @@ lemma tendsto_l1_of_weak_tendsto {u : ℕ → ℓ¹(ℕ, ℝ)} {a : ℓ¹(ℕ, �
   have h := hzero.add_const a
   simpa only [sub_add_cancel, zero_add] using h
 
+/-- Let `E` be a real normed space, and let `(φₙ)` be a sequence of continuous
+linear functionals on `E`. Suppose that `C ≥ 0` and that
+`∑ n ∈ s, |φₙ(x)| ≤ C * ‖x‖` for every `x : E` and every finite set `s`
+of natural numbers. Then `x ↦ (φₙ(x))ₙ` defines a continuous linear map
+from `E` to `ℓ¹(ℕ, ℝ)` with operator norm at most `C`. -/
+def l1MapOfSumBound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (φ : ℕ → StrongDual ℝ E)
+    {C : ℝ} (hC : 0 ≤ C) (hφ : ∀ x : E, ∀ s : Finset ℕ, ∑ n ∈ s, ‖φ n x‖ ≤ C * ‖x‖) :
+    E →L[ℝ] ℓ¹(ℕ, ℝ) := by
+  let T : E →ₗ[ℝ] ℓ¹(ℕ, ℝ) :=
+    { toFun := fun x ↦ ⟨fun n ↦ φ n x, memℓp_gen' (p := 1) (C := C * ‖x‖) (by
+        intro s
+        simpa only [ENNReal.toReal_one, Real.rpow_one] using hφ x s)⟩
+      map_add' := fun x y ↦ by ext n; exact map_add (φ n) x y
+      map_smul' := fun a x ↦ by ext n; exact map_smul (φ n) a x }
+  refine T.mkContinuous C fun x ↦ ?_
+  apply lp.norm_le_of_forall_sum_le (by norm_num) (mul_nonneg hC (norm_nonneg x))
+  intro s
+  simpa [T] using hφ x s
+
+/-- Let `(uₙ)` be a sequence in `ℓ¹(ℕ, ℝ)` converging in norm to `a`, and let
+`(kₙ)` be a strictly increasing sequence of natural numbers. Then the
+absolute values `|uₙ(kₙ)|` tend to zero as `n → ∞`. -/
+lemma tendsto_diagonal_norm_zero {u : ℕ → ℓ¹(ℕ, ℝ)} {a : ℓ¹(ℕ, ℝ)}
+    (hu : Filter.Tendsto u Filter.atTop (𝓝 a)) {k : ℕ → ℕ} (hk : StrictMono k) :
+    Filter.Tendsto (fun n ↦ ‖u n (k n)‖) Filter.atTop (𝓝 0) := by
+  have ha : Summable (fun i ↦ ‖a i‖) := by
+    simpa using (lp.memℓp a).summable (by norm_num : 0 < (1 : ℝ≥0∞).toReal)
+  have hka := ha.tendsto_atTop_zero.comp hk.tendsto_atTop
+  have hdiff : Filter.Tendsto (fun n ↦ ‖u n - a‖) Filter.atTop (𝓝 0) := by
+    simpa using (hu.sub_const a).norm
+  apply squeeze_zero (fun n ↦ norm_nonneg _) ?_ (by simpa using hdiff.add hka)
+  intro n
+  calc
+    ‖u n (k n)‖ = ‖(u n - a) (k n) + a (k n)‖ := by simp
+    _ ≤ ‖(u n - a) (k n)‖ + ‖a (k n)‖ := norm_add_le _ _
+    _ ≤ ‖u n - a‖ + ‖a (k n)‖ :=
+      add_le_add (lp.norm_apply_le_norm (by norm_num : (1 : ℝ≥0∞) ≠ 0)
+        (u n - a) (k n)) le_rfl
+
 end lp

@@ -66,6 +66,7 @@ import BanLat.Examples.CofK.Dual
 import BanLat.Examples.CofK.FunctionalCalculus
 import BanLat.Examples.CofK.Hom
 import BanLat.Examples.CofK.OperatorRepresentation
+import BanLat.Examples.CofK.RegularOperators
 import BanLat.Examples.Ellp.Basic
 import BanLat.Examples.Ellp.Schur
 import BanLat.Examples.Ellp.Sum
@@ -78,6 +79,7 @@ import BanLat.Examples.Lp.ChangeDensity
 import BanLat.Examples.Lp.Classification.Atomic
 import BanLat.Examples.Lp.Classification.Homogeneous
 import BanLat.Examples.Lp.Convergence
+import BanLat.Examples.Lp.Convexity
 import BanLat.Examples.Lp.CountableChainCondition
 import BanLat.Examples.Lp.Counting
 import BanLat.Examples.Lp.DensityCharacter
@@ -102,6 +104,7 @@ import BanLat.Fatou.Basic
 import BanLat.Fatou.Levi
 import BanLat.Fatou.Nakano
 import BanLat.Free.Comparison
+import BanLat.Free.ConvexOperators
 import BanLat.Free.FBL
 import BanLat.Free.FBLp
 import BanLat.Free.FVL
@@ -165,12 +168,14 @@ import BanLat.PConvexity.Factorization
 import BanLat.PConvexity.Monotonicity
 import BanLat.PConvexity.Quotient
 import BanLat.Pi
+import BanLat.PositiveSchur
 import BanLat.Preliminaries.ContinuousLinearMap
 import BanLat.Preliminaries.DensityCharacter
 import BanLat.Preliminaries.EberleinSmulian
 import BanLat.Preliminaries.HasNoAtoms
 import BanLat.Preliminaries.PiLpDualPairing
 import BanLat.Preliminaries.PiLpDuality
+import BanLat.Preliminaries.Quotient
 import BanLat.Preliminaries.Regularity
 import BanLat.Preliminaries.SignedMeasure
 import BanLat.Probability.AtomlessRealization
@@ -185,6 +190,12 @@ import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Independent
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.IndependentInfiniteSums
 import BanLat.Probability.Distributions.Stable.HasSymmetricStableLaw.Moments
 import BanLat.Probability.Distributions.Stable.Moments
+import BanLat.Projective.Basic
+import BanLat.Projective.Characterization
+import BanLat.Projective.Complemented
+import BanLat.Projective.EllOne
+import BanLat.Projective.Free
+import BanLat.Projective.Ideal
 import BanLat.Pushout.Amalgamation
 import BanLat.Pushout.Basic
 import BanLat.Pushout.Construction
@@ -205,6 +216,7 @@ import BanLat.Reflexive.Basic
 import BanLat.Reflexive.SequenceSpaces
 import BanLat.Reflexive.c0ell1Characterization
 import BanLat.RieszDec
+import BanLat.SeparableUniversal
 import BanLat.SequenceCopies
 import BanLat.Substructures.Band.BandProjection.Basic
 import BanLat.Substructures.Band.BandProjection.Complete

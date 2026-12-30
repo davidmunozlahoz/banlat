@@ -286,6 +286,20 @@ theorem norm_map (e : LinearQuasiSeminormIsometryEquiv R E F) (x : E) :
     ‖e x‖ = ‖x‖ := by
   exact e.norm_map' x
 
+/-- Any linear quasi-seminorm isometric equivalence is, in particular, a linear
+quasi-seminorm isometry. -/
+def toLinearQuasiSeminormIsometry (e : LinearQuasiSeminormIsometryEquiv R E F) :
+    LinearQuasiSeminormIsometry R E F where
+  toLinearMap := e.toLinearEquiv.toLinearMap
+  norm_map' := e.norm_map
+
+/-- The underlying isometry has the same values as the isometric equivalence. -/
+@[simp]
+theorem coe_toLinearQuasiSeminormIsometry
+    (e : LinearQuasiSeminormIsometryEquiv R E F) :
+    ⇑e.toLinearQuasiSeminormIsometry = e := by
+  rfl
+
 /-- Forget linearity while retaining the isometric equivalence between quasi-seminormed spaces. -/
 def toQuasiSeminormIsometryEquiv (e : LinearQuasiSeminormIsometryEquiv R E F) :
     QuasiSeminormIsometryEquiv E F where
@@ -293,6 +307,62 @@ def toQuasiSeminormIsometryEquiv (e : LinearQuasiSeminormIsometryEquiv R E F) :
   norm_sub_map' x y := by
     change ‖e.toLinearEquiv x - e.toLinearEquiv y‖ = ‖x - y‖
     simpa only [map_sub] using e.norm_map' (x - y)
+
+variable (R E)
+
+/-- The identity linear quasi-seminorm isometric equivalence. -/
+def refl : LinearQuasiSeminormIsometryEquiv R E E where
+  toLinearEquiv := LinearEquiv.refl R E
+  norm_map' _ := rfl
+
+/-- The identity equivalence acts as the identity function. -/
+@[simp]
+theorem coe_refl : ⇑(refl R E) = id := by
+  rfl
+
+variable {R E}
+
+/-- The inverse linear quasi-seminorm isometric equivalence associated to
+each linear quasi-seminorm isometric equivalence . -/
+def symm (e : LinearQuasiSeminormIsometryEquiv R E F) :
+    LinearQuasiSeminormIsometryEquiv R F E where
+  toLinearEquiv := e.toLinearEquiv.symm
+  norm_map' y := (e.norm_map _).symm.trans
+    (congrArg norm (e.toLinearEquiv.apply_symm_apply y))
+
+/-- Applying an equivalence after its inverse returns the original element. -/
+@[simp]
+theorem apply_symm_apply (e : LinearQuasiSeminormIsometryEquiv R E F) (y : F) :
+    e (e.symm y) = y := by
+  exact e.toLinearEquiv.apply_symm_apply y
+
+/-- Applying the inverse after an equivalence returns the original element. -/
+@[simp]
+theorem symm_apply_apply (e : LinearQuasiSeminormIsometryEquiv R E F) (x : E) :
+    e.symm (e x) = x := by
+  exact e.toLinearEquiv.symm_apply_apply x
+
+/-- Taking the inverse twice returns the original equivalence. -/
+@[simp]
+theorem symm_symm (e : LinearQuasiSeminormIsometryEquiv R E F) :
+    e.symm.symm = e := by
+  rfl
+
+variable {G : Type*} [AddCommGroup G] [Norm G] [IsQuasiSeminorm G] [Module R G]
+
+/-- Compose two linear quasi-seminorm isometric equivalences. -/
+def trans (e : LinearQuasiSeminormIsometryEquiv R E F)
+    (e' : LinearQuasiSeminormIsometryEquiv R F G) :
+    LinearQuasiSeminormIsometryEquiv R E G where
+  toLinearEquiv := e.toLinearEquiv.trans e'.toLinearEquiv
+  norm_map' x := (e'.norm_map (e x)).trans (e.norm_map x)
+
+/-- The composition acts by successive application. -/
+@[simp]
+theorem trans_apply (e : LinearQuasiSeminormIsometryEquiv R E F)
+    (e' : LinearQuasiSeminormIsometryEquiv R F G) (x : E) :
+    e.trans e' x = e' (e x) := by
+  rfl
 
 end LinearQuasiSeminormIsometryEquiv
 
@@ -318,6 +388,30 @@ theorem equivRange_apply_coe (T : LinearQuasiSeminormIsometry 𝕜 E F) (x : E) 
   rfl
 
 end LinearQuasiSeminormIsometry
+
+namespace LinearQuasiSeminormIsometryEquiv
+
+variable {R E F : Type*} [Semiring R]
+  [AddCommGroup E] [Norm E] [IsQuasiNorm E]
+  [AddCommGroup F] [Norm F] [IsQuasiSeminorm F]
+  [Module R E] [Module R F]
+
+/-- A surjective linear quasi-seminorm isometry from a quasi-normed source
+defines an isometric equivalence. -/
+noncomputable def ofSurjective (T : LinearQuasiSeminormIsometry R E F)
+    (hT : Function.Surjective T) :
+    LinearQuasiSeminormIsometryEquiv R E F where
+  toLinearEquiv := LinearEquiv.ofBijective T.toLinearMap ⟨T.injective, hT⟩
+  norm_map' := T.norm_map
+
+/-- The equivalence obtained from a surjective isometry has the same values. -/
+@[simp]
+theorem coe_ofSurjective (T : LinearQuasiSeminormIsometry R E F)
+    (hT : Function.Surjective T) :
+    ⇑(ofSurjective T hT) = T := by
+  rfl
+
+end LinearQuasiSeminormIsometryEquiv
 
 section Seminormed
 

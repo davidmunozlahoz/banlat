@@ -179,7 +179,7 @@ theorem image_inclusion_Icc_iff_range_eq_orderIdeal :
 
 /-- Existing suprema of nonempty upward directed sets of continuous functionals are
 computed pointwise on positive vectors. -/
-private lemma isLUB_apply_of_directedOn (A : Set (StrongDual ℝ X))
+theorem isLUB_apply_of_directedOn (A : Set (StrongDual ℝ X))
     (hne : A.Nonempty) (hdir : DirectedOn (· ≤ ·) A)
     (F : StrongDual ℝ X) (hF : IsLUB A F) (x : X) (hx : 0 ≤ x) :
     IsLUB ((fun φ : StrongDual ℝ X ↦ φ x) '' A) (F x) := by

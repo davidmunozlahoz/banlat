@@ -559,6 +559,25 @@ noncomputable def principalNormedAddCommGroup [IsVLArchimedean X]
       ⟨fun h => Subtype.ext h, fun h => congr_arg Subtype.val h⟩
   }
 
+/-- The norm on a principal ideal is its gauge norm. -/
+theorem norm_principal_eq_gauge {a : X}
+    (x : ↥(principalSubmodule a)) :
+    ‖x‖ = gaugeNorm a (x : X) := by
+  rfl
+
+/-- The distance from the canonical normed-group structure on a principal ideal is the gauge norm
+of the ambient difference. -/
+theorem dist_principal_eq_gauge [IsVLArchimedean X] {a : X}
+    (x y : ↥(principalSubmodule a)) :
+    letI := principalNormedAddCommGroup a
+    letI : PseudoMetricSpace ↥(principalSubmodule a) :=
+      @SeminormedAddCommGroup.toPseudoMetricSpace _
+        (@NormedAddCommGroup.toSeminormedAddCommGroup _ (principalNormedAddCommGroup a))
+    dist x y = gaugeNorm a ((x : X) - (y : X)) := by
+  exact (@dist_eq_norm _
+    (@NormedAddCommGroup.toSeminormedAddCommGroup _ (principalNormedAddCommGroup a)) x y).trans
+      (norm_principal_eq_gauge (x - y))
+
 /-- In an Archimedean vector lattice, the principal ideal `I_a` with the gauge
 norm admits a `VectorLattice` structure. -/
 @[reducible]
