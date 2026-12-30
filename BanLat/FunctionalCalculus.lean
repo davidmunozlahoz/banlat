@@ -600,6 +600,23 @@ noncomputable def ellInfinityUnitSphereBanachLatEquiv :
       map_sup' := (restrict (n := n)).map_sup'
       map_inf' := (restrict (n := n)).map_inf' }
 
+/-- A positively homogeneous function is bounded by its norm on the unit sphere. -/
+theorem abs_apply_le_norm (f : posHomFunctions n) (x : ellInfinityUnitSphere n) :
+    |f x| ≤ ‖f‖ := by
+  simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (restrict f) x
+
+/-- Evaluation is bounded by the tuple norm times the sphere norm of the function. -/
+theorem norm_apply_le_norm_mul_norm (f : posHomFunctions n) (r : Fin n → ℝ) :
+    ‖f r‖ ≤ ‖r‖ * ‖f‖ := by
+  by_cases hr : r = 0
+  · simp [hr]
+  · rw [eq_norm_smul_unit f hr, norm_smul, Real.norm_of_nonneg (norm_nonneg r)]
+    exact mul_le_mul_of_nonneg_left
+      (by simpa only [Real.norm_eq_abs] using abs_apply_le_norm f (unitNormalize r hr))
+      (norm_nonneg r)
+
+/-! ### Density of lattice-linear restrictions on the real unit sphere -/
+
 /-- Restrictions of lattice-linear functions interpolate arbitrary prescribed
 values at any two points of the unit sphere. -/
 private theorem latticeLinearRestriction_twoPointInterpolation {n : ℕ}
@@ -797,11 +814,6 @@ theorem functionalCalculus_latticeLinear (x : Fin n → X)
     exact functionalCalculus_coordinate x i
   have heq := LatticeLinearFunction.eq_functionalCalculus_of_map_coordinate x T hT
   simpa [T, VecLatHom.comp_apply] using DFunLike.congr_fun heq f
-
-/-- A positively homogeneous function is bounded by its norm on the unit sphere. -/
-theorem abs_apply_le_norm (f : posHomFunctions n) (x : ellInfinityUnitSphere n) :
-    |f x| ≤ ‖f‖ := by
-  simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm (restrict f) x
 
 /-- The pointwise absolute value of a positively homogeneous function is bounded
 by its norm multiplied by the radial extension of the constant function `1` on

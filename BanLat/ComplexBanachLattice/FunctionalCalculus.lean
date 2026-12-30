@@ -499,8 +499,8 @@ private theorem radialExtension_sphere (g : C(complexEllInfinityUnitSphere n, �
     rw [norm_coe_sphere, inv_one, one_smul]
   rw [hu, norm_coe_sphere, one_smul]
 
-/-- A positively homogeneous function is determined by its values on the unit sphere of `(ℂⁿ,
-‖·‖_∞)`. -/
+/-- A positively homogeneous function is determined by its values on the
+unit sphere of `(ℂⁿ, ‖·‖_∞)`. -/
 private theorem eq_norm_smul_unit (f : complexPosHomFunctions n)
     {z : Fin n → ℂ} (hz : z ≠ 0) :
     f z = ‖z‖ • f (unitNormalize z hz) := by

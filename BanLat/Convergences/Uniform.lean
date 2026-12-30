@@ -52,34 +52,6 @@ private theorem norm_coe_le_norm_generator_mul_gauge {X : Type*}
     _ = ‖e‖ * OrderIdeal.gaugeNorm e (x : X) := by
         rw [Real.norm_of_nonneg hnonneg, norm_abs_eq_norm, mul_comm]
 
-private theorem norm_principal_eq_gauge {X : Type*} [AddCommGroup X] [Lattice X]
-    [IsOrderedAddMonoid X] [VectorLattice X] [IsVLArchimedean X]
-    {e : X} (x : ↥(OrderIdeal.principalSubmodule e)) :
-    letI := OrderIdeal.principalNormedAddCommGroup e
-    ‖x‖ = OrderIdeal.gaugeNorm e (x : X) := by
-  let := OrderIdeal.principalNormedAddCommGroup e
-  rfl
-
-private theorem dist_principal_eq_gauge {X : Type*} [AddCommGroup X] [Lattice X]
-    [IsOrderedAddMonoid X] [VectorLattice X] [IsVLArchimedean X]
-    {e : X} (x y : ↥(OrderIdeal.principalSubmodule e)) :
-    letI := OrderIdeal.principalNormedAddCommGroup e
-    letI : PseudoMetricSpace ↥(OrderIdeal.principalSubmodule e) :=
-      @SeminormedAddCommGroup.toPseudoMetricSpace _
-        (@NormedAddCommGroup.toSeminormedAddCommGroup _
-          (OrderIdeal.principalNormedAddCommGroup e))
-    dist x y = OrderIdeal.gaugeNorm e ((x : X) - (y : X)) := by
-  let := OrderIdeal.principalNormedAddCommGroup e
-  let : PseudoMetricSpace ↥(OrderIdeal.principalSubmodule e) :=
-    @SeminormedAddCommGroup.toPseudoMetricSpace _
-      (@NormedAddCommGroup.toSeminormedAddCommGroup _
-        (OrderIdeal.principalNormedAddCommGroup e))
-  calc
-    dist x y = ‖x - y‖ := @dist_eq_norm _
-      (@NormedAddCommGroup.toSeminormedAddCommGroup _
-        (OrderIdeal.principalNormedAddCommGroup e)) x y
-    _ = OrderIdeal.gaugeNorm e ((x : X) - (y : X)) := norm_principal_eq_gauge (x - y)
-
 private theorem completeSpace_principal_of_banachLattice {X : Type*}
     [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
     [BanachLattice X] (e : X) (he : 0 < e) :
@@ -105,7 +77,7 @@ private theorem completeSpace_principal_of_banachLattice {X : Type*}
     have hdist_gauge : OrderIdeal.gaugeNorm e ((u n : X) - (u m : X)) < ε / ‖e‖ := by
       have heq : dist (u n) (u m) =
           OrderIdeal.gaugeNorm e ((u n : X) - (u m : X)) := by
-        simpa only using (dist_principal_eq_gauge (u n) (u m))
+        simpa only using (OrderIdeal.dist_principal_eq_gauge (u n) (u m))
       rw [heq] at hdist
       exact hdist
     rw [dist_eq_norm]
@@ -129,7 +101,7 @@ private theorem completeSpace_principal_of_banachLattice {X : Type*}
       exact abs_sub_le_of_gauge_le he.le (u n).2 (u N).2 (le_of_lt (by
         have heq : dist (u n) (u N) =
             OrderIdeal.gaugeNorm e ((u n : X) - (u N : X)) := by
-          simpa only using (dist_principal_eq_gauge (u n) (u N))
+          simpa only using (OrderIdeal.dist_principal_eq_gauge (u n) (u N))
         rw [heq] at hdist
         exact hdist))
     have hlim :
@@ -165,7 +137,7 @@ private theorem completeSpace_principal_of_banachLattice {X : Type*}
       exact abs_sub_le_of_gauge_le he.le (u m).2 (u n).2 (le_of_lt (by
         have heq : dist (u m) (u n) =
             OrderIdeal.gaugeNorm e ((u m : X) - (u n : X)) := by
-          simpa only using (dist_principal_eq_gauge (u m) (u n))
+          simpa only using (OrderIdeal.dist_principal_eq_gauge (u m) (u n))
         rw [heq] at hdist
         exact hdist))
     have hdiff_tend :
@@ -185,7 +157,7 @@ private theorem completeSpace_principal_of_banachLattice {X : Type*}
     linarith
   have heq : dist (u n) ⟨x, hx_mem⟩ =
       OrderIdeal.gaugeNorm e ((u n : X) - x) := by
-    simpa only using (dist_principal_eq_gauge (u n) ⟨x, hx_mem⟩)
+    simpa only using (OrderIdeal.dist_principal_eq_gauge (u n) ⟨x, hx_mem⟩)
   rw [heq]
   exact hgauge_lt
 
@@ -224,7 +196,7 @@ private theorem completeSpace_principal_of_sigmaConditionallyCompleteLattice {X 
     exact abs_sub_le_of_gauge_le he.le (u n).2 (u (n + 1)).2 (le_of_lt (by
         have heq : dist (u n) (u (n + 1)) =
             OrderIdeal.gaugeNorm e ((u n : X) - (u (n + 1) : X)) := by
-          simpa only using (dist_principal_eq_gauge (u n) (u (n + 1)))
+          simpa only using (OrderIdeal.dist_principal_eq_gauge (u n) (u (n + 1)))
         rw [heq] at hdist
         exact hdist))
   have hv_mono : Monotone v := by
@@ -326,7 +298,7 @@ private theorem completeSpace_principal_of_sigmaConditionallyCompleteLattice {X 
     hgauge.trans_lt hr_lt
   have heq : dist (u n) ⟨x, hx_mem⟩ =
       OrderIdeal.gaugeNorm e ((u n : X) - x) := by
-    simpa only using (dist_principal_eq_gauge (u n) ⟨x, hx_mem⟩)
+    simpa only using (OrderIdeal.dist_principal_eq_gauge (u n) ⟨x, hx_mem⟩)
   rw [heq]
   exact hgauge_lt
 
@@ -341,6 +313,7 @@ theorem isUniformlyCompleteVectorLattice_of_sigmaConditionallyCompleteLattice
         completeSpace_principal_of_sigmaConditionallyCompleteLattice e he }
 
 /-- Every Banach lattice is uniformly complete. -/
+@[instance 200]
 theorem isUniformlyCompleteVectorLattice_of_banachLattice
     (X : Type*) [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
     [BanachLattice X] : IsUniformlyCompleteVectorLattice X := by
