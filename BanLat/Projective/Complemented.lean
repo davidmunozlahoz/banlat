@@ -13,9 +13,11 @@ lattice isomorphic to a closed lattice-complemented sublattice of the ambient la
 
 noncomputable section
 
+universe u
+
 namespace BanachLattice
 
-variable {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+variable {X Y : Type u} [NormedAddCommGroup X] [NormedAddCommGroup Y]
   [Lattice X] [Lattice Y] [IsOrderedAddMonoid X] [IsOrderedAddMonoid Y]
   [BanachLattice X] [BanachLattice Y]
 

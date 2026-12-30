@@ -16,11 +16,13 @@ metric quotient of the space of summable sequences indexed by its closed unit ba
 
 noncomputable section
 
+universe u
+
 open scoped lp
 
 namespace ContinuousLinearMap
 
-variable {A X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+variable {A X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- For `v : A → X` with norm bounded image, the induced operator from `ℓ¹(A, ℝ)` that sends each
 coordinate vector to the corresponding vector in `v`. -/
@@ -69,7 +71,7 @@ theorem exists_ellOne_quotient :
       ‖q‖ ≤ 1 ∧ ∀ x, ∃ a, q a = x ∧ ‖a‖ = ‖x‖ :=
   ⟨ellOneCover, norm_ellOneCombination_le _ zero_le_one _, ellOneCover_preimage⟩
 
-variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+variable {Y : Type u} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 omit [CompleteSpace X] in
 /-- Given an operator `T : ℓ¹(A, ℝ) → Y`, a metric quotient map `q : X → Y` admits a preimage of

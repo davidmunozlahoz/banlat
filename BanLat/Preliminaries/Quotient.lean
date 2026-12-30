@@ -15,9 +15,11 @@ has a preimage with norm arbitrarily close to its own norm.
 
 noncomputable section
 
+universe u
+
 namespace ContinuousLinearMap
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+variable {𝕜 : Type} {E F : Type u} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [SeminormedAddCommGroup F]
   [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
 

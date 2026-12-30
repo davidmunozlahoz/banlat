@@ -15,11 +15,11 @@ therefore gives norm-controlled lattice homomorphism lifting through these quoti
 
 noncomputable section
 
-universe u v
+universe u
 
 namespace OrderIdeal
 
-variable {X : Type*} [NormedAddCommGroup X] [Lattice X]
+variable {X : Type u} [NormedAddCommGroup X] [Lattice X]
   [IsOrderedAddMonoid X] [BanachLattice X]
 
 /-- The canonical projection from a Banach lattice to the quotient by a closed order ideal is a
@@ -37,14 +37,14 @@ end OrderIdeal
 
 namespace BanachLattice
 
-variable {X : Type u} {Y : Type v} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+variable {X Y : Type u} [NormedAddCommGroup X] [NormedAddCommGroup Y]
   [Lattice X] [Lattice Y] [IsOrderedAddMonoid X] [IsOrderedAddMonoid Y]
   [BanachLattice X] [BanachLattice Y]
 
 /-- Projectivity with a constant lifts lattice homomorphisms through quotients by closed
 order ideals with the same lifting constant. -/
 theorem IsProjectiveWithConstant.exists_lift_ideal {C : ℝ}
-    (h : IsProjectiveWithConstant.{u, v} X C)
+    (h : IsProjectiveWithConstant X C)
     (J : OrderIdeal Y) (hJ : IsClosed (J : Set Y)) :
     letI := J.quotientNormedAddCommGroup hJ
     letI := J.quotientBanachLattice hJ

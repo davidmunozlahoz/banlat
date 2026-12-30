@@ -28,7 +28,7 @@ variable {X : Type u} [NormedAddCommGroup X] [Lattice X]
 Banach lattice over `ℓ¹`, with section norm at most its lifting constant and retraction norm at
 most one. -/
 theorem IsProjectiveWithConstant.exists_free_retract {C : ℝ}
-    (h : IsProjectiveWithConstant.{u, u} X C) :
+    (h : IsProjectiveWithConstant X C) :
     ∃ (i : X →L[ℝ] FBL ℓ¹(Metric.closedBall (0 : X) 1, ℝ))
       (r : FBL ℓ¹(Metric.closedBall (0 : X) 1, ℝ) →L[ℝ] X),
       IsVecLatHom i ∧ IsVecLatHom r ∧ Function.LeftInverse r i ∧ ‖i‖ ≤ C ∧ ‖r‖ ≤ 1 := by
@@ -44,7 +44,7 @@ theorem IsProjectiveWithConstant.exists_free_retract {C : ℝ}
 /-- Projective Banach lattices are exactly Banach lattice retracts of free Banach
 lattices over real `ℓ¹` spaces. -/
 theorem isProjective_iff_exists_free_retract :
-    IsProjective.{u, u} X ↔
+    IsProjective X ↔
       ∃ (A : Type u) (i : X →L[ℝ] FBL ℓ¹(A, ℝ)) (r : FBL ℓ¹(A, ℝ) →L[ℝ] X),
         IsVecLatHom i ∧ IsVecLatHom r ∧ Function.LeftInverse r i := by
   constructor
@@ -52,13 +52,13 @@ theorem isProjective_iff_exists_free_retract :
       let ⟨i, r, hi, hr, hri, _, _⟩ := h.exists_free_retract
       ⟨Metric.closedBall (0 : X) 1, i, r, hi, hr, hri⟩
   · exact fun ⟨A, i, r, hi, hr, hri⟩ ↦
-      (show IsProjective.{u, u} (FBL ℓ¹(A, ℝ)) from
+      (show IsProjective (FBL ℓ¹(A, ℝ)) from
         ⟨2, FBL.isProjectiveWithConstant_ellOne A one_lt_two⟩).of_retract i r hi hr hri
 
 /-- Projective Banach lattices are exactly lattice-isomorphic copies of closed
 lattice-complemented sublattices of free Banach lattices over real `ℓ¹` spaces. -/
 theorem isProjective_iff_exists_latticeComplemented :
-    IsProjective.{u, u} X ↔
+    IsProjective X ↔
       ∃ (A : Type u) (H : VectorSublattice (FBL ℓ¹(A, ℝ)))
         (hH : IsClosed (H : Set (FBL ℓ¹(A, ℝ)))),
         letI := H.banachLatticeCoe hH

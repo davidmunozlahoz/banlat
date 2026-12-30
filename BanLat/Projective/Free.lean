@@ -16,14 +16,14 @@ indexed by its closed unit ball.
 
 noncomputable section
 
-universe u v
+universe u
 
 open scoped lp
 
 namespace FBL
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {X : Type v} [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
+  {X : Type u} [NormedAddCommGroup X] [Lattice X] [IsOrderedAddMonoid X]
   [BanachLattice X]
 
 /-- Lattice homomorphisms on free Banach lattices are uniquely determined by their values on the
@@ -51,7 +51,7 @@ private theorem isQuotient_lift (T : E →L[ℝ] X) (hT : ‖T‖ ≤ 1)
 
 /-- A free Banach lattice over `ℓ¹(A, ℝ)` is projective for every constant greater than one. -/
 theorem isProjectiveWithConstant_ellOne (A : Type u) {C : ℝ} (hC : 1 < C) :
-    BanachLattice.IsProjectiveWithConstant.{u, v} (FBL ℓ¹(A, ℝ)) C where
+    BanachLattice.IsProjectiveWithConstant (FBL ℓ¹(A, ℝ)) C where
   one_le := hC.le
   exists_lift _ _ _ _ _ _ _ _ _ _ q hq hquot T hT :=
     let J : ℓ¹(A, ℝ) →L[ℝ] FBL ℓ¹(A, ℝ) :=
