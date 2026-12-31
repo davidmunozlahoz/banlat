@@ -171,6 +171,7 @@ import BanLat.PositiveSchur
 import BanLat.Preliminaries.ContinuousLinearMap
 import BanLat.Preliminaries.DensityCharacter
 import BanLat.Preliminaries.EberleinSmulian
+import BanLat.Preliminaries.Goldstine
 import BanLat.Preliminaries.HasNoAtoms
 import BanLat.Preliminaries.PiLpDualPairing
 import BanLat.Preliminaries.PiLpDuality
