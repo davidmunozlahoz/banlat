@@ -357,8 +357,8 @@ partial def Quoted.toLLexpr (arity : Nat) : Quoted → TacticM Expr
 partial def Quoted.toRealExpr (r : Expr) (arity : Nat) : Quoted → TacticM Expr
   | .zero => pure q((0 : ℝ))
   | .var idx =>
-      if hidx : idx < arity then
-        whnf (mkApp r (mkFinExpr idx arity hidx))
+      if idx < arity then
+        whnf (mkApp r (mkFinExpr idx arity))
       else
         throwError "llarith internal error: variable index out of bounds"
   | .add lhs rhs => do
@@ -458,7 +458,7 @@ def closeByTransfer (type : Expr) (lhsQ rhsQ : Quoted) (atoms : Array Expr)
       mkForallFVars scalars relation
     let hscalar ← mkFreshExprMVar scalarType .syntheticOpaque `llarith_scalar
     let scalarProof ← withLocalDeclD `r rType fun r => do
-      let args := (Array.finRange arity).map fun i => mkApp r (mkFinExpr i.val arity i.isLt)
+      let args := (Array.range arity).map fun i => mkApp r (mkFinExpr i arity)
       mkLambdaFVars #[r] (mkAppN hscalar args)
     let scalarProofType ← inferType scalarProof
     let hreal ← mkFreshExprMVar hrealType .syntheticOpaque `llarith_real
