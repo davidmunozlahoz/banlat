@@ -1,5 +1,5 @@
 /-
-Authors: David Muñoz-Lahoz
+Authors: David Muñoz-Lahoz, Alberto Salguero-Alarcón
 -/
 
 import BanLat.Dual
@@ -30,11 +30,22 @@ open scoped CompactlySupported
 variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
   [MeasurableSpace K] [BorelSpace K] [T2Space K]
 
+/-! ## Integration against signed measures -/
+
 /-- Integration of a continuous function against a finite signed Borel measure,
 defined through the Jordan decomposition. -/
 noncomputable def signedMeasureIntegral (μ : SignedMeasure K) (f : C(K, ℝ)) : ℝ :=
   ∫ x, f x ∂μ.toJordanDecomposition.posPart -
     ∫ x, f x ∂μ.toJordanDecomposition.negPart
+
+omit [CompactSpace K] [BorelSpace K] [T2Space K] in
+/-- Viewing a finite measure as a signed measure preserves the integral of a continuous
+real-valued function. -/
+@[simp]
+theorem signedMeasureIntegral_toSignedMeasure (ν : Measure K) [IsFiniteMeasure ν]
+    (f : C(K, ℝ)) : signedMeasureIntegral ν.toSignedMeasure f = ∫ x, f x ∂ν := by
+  simp only [signedMeasureIntegral, SignedMeasure.jordan_of_toSignedMeasure,
+    integral_zero_measure, sub_zero]
 
 omit [T2Space K] in
 /-- A continuous function on a compact space is integrable against any finite
@@ -43,6 +54,8 @@ private theorem continuousMap_integrable (f : C(K, ℝ)) (ν : Measure K)
     [IsFiniteMeasure ν] : Integrable (fun x => f x) ν := by
   exact f.continuous.integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace f)
+
+/-! ## From signed measures to continuous functionals -/
 
 /-- The linear functional on `C(K, ℝ)` induced by a finite signed Borel
 measure. -/
@@ -269,30 +282,6 @@ private theorem signedMeasureFunctional_injective_of_regular
   rw [← SignedMeasure.toSignedMeasure_toJordanDecomposition μ,
     ← SignedMeasure.toSignedMeasure_toJordanDecomposition ν, hsigned]
 
-omit [TopologicalSpace K] [CompactSpace K] [BorelSpace K] [T2Space K] in
-/-- The Jordan decomposition of `α.toSignedMeasure` is `(α, 0)`. -/
-private theorem jordan_of_toSignedMeasure (α : Measure K) [IsFiniteMeasure α] :
-    α.toSignedMeasure.toJordanDecomposition =
-      { posPart := α
-        negPart := 0
-        mutuallySingular := Measure.MutuallySingular.zero_right } := by
-  apply SignedMeasure.toJordanDecomposition_eq
-  change α.toSignedMeasure =
-    α.toSignedMeasure - (0 : Measure K).toSignedMeasure
-  rw [Measure.toSignedMeasure_zero, sub_zero]
-
-omit [CompactSpace K] [BorelSpace K] [T2Space K] in
-/-- A finite regular measure gives a regular signed measure after coercion. -/
-  private theorem measure_toSignedMeasure_isRegular {α : Measure K}
-    [IsFiniteMeasure α] (hα : α.Regular) :
-    α.toSignedMeasure.IsRegular := by
-  have hja := jordan_of_toSignedMeasure α
-  change α.toSignedMeasure.totalVariation.Regular
-  rw [SignedMeasure.totalVariation, hja]
-  change (α + 0).Regular
-  rw [add_zero]
-  exact hα
-
 namespace MofK
 
 /-- The functional on `C(K, ℝ)` associated to a regular finite signed Borel
@@ -305,6 +294,8 @@ theorem toDual_apply (μ : MofK K) (f : C(K, ℝ)) :
     μ.toDual f = signedMeasureIntegral μ.1 f := rfl
 
 end MofK
+
+/-! ## Representation of positive functionals -/
 
 namespace StrongDual
 
@@ -377,6 +368,34 @@ theorem integral_measureOfNonneg (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ
   rw [happly] at h
   exact h
 
+omit [MeasurableSpace K] [BorelSpace K] [T2Space K] in
+/-- The norm of a positive functional on `C(K, ℝ)` is its value at the constant function `1`. -/
+theorem norm_eq_apply_one_of_nonneg {φ : StrongDual ℝ C(K, ℝ)} (hφ : 0 ≤ φ) :
+    ‖φ‖ = φ 1 :=
+  have hone : ‖(1 : C(K, ℝ))‖ ≤ 1 :=
+    (ContinuousMap.norm_le _ zero_le_one).mpr fun _ ↦ (norm_one : ‖(1 : ℝ)‖ = 1).le
+  have hpos : 0 ≤ φ 1 := apply_nonneg_of_nonneg hφ (ContinuousMap.le_def.mpr fun _ ↦ zero_le_one)
+  le_antisymm
+    (φ.opNorm_le_bound hpos fun f ↦
+      (ContinuousMap.abs_apply_le_norm_mul_one (φ := φ.toLinearMap) (nonneg_iff.mp hφ) f).trans_eq
+        (mul_comm _ _))
+    ((Real.le_norm_self _).trans ((φ.le_opNorm 1).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hone)))
+
+/-- The measure representing a positive functional `φ` on `C(K, ℝ)` has total mass `φ 1`. -/
+theorem measureOfNonneg_real_univ (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ) :
+    (φ.measureOfNonneg hφ).real Set.univ = φ 1 := by
+  simpa only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one] using
+    φ.integral_measureOfNonneg hφ 1
+
+/-- The measure representing a positive functional on `C(K, ℝ)` is a probability measure
+precisely when the functional is unital. -/
+theorem isProbabilityMeasure_measureOfNonneg_iff (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ) :
+    IsProbabilityMeasure (φ.measureOfNonneg hφ) ↔ φ 1 = 1 := by
+  rw [isProbabilityMeasure_iff_real, φ.measureOfNonneg_real_univ hφ]
+
+/-! ## From continuous functionals to regular signed measures -/
+
 /-- The regular finite signed Borel measure corresponding to a continuous
 functional on `C(K, ℝ)`. -/
 noncomputable def toSignedMeasure (φ : StrongDual ℝ C(K, ℝ)) :
@@ -388,10 +407,10 @@ noncomputable def toSignedMeasure (φ : StrongDual ℝ C(K, ℝ)) :
 theorem isRegular_toSignedMeasure (φ : StrongDual ℝ C(K, ℝ)) :
     (toSignedMeasure φ).IsRegular := by
   exact SignedMeasure.IsRegular.sub
-    (measure_toSignedMeasure_isRegular
-      (α := measureOfNonneg φ⁺ (posPart_nonneg _)) inferInstance)
-    (measure_toSignedMeasure_isRegular
-      (α := measureOfNonneg φ⁻ (negPart_nonneg _)) inferInstance)
+    (SignedMeasure.measure_toSignedMeasure_isRegular
+      (μ := measureOfNonneg φ⁺ (posPart_nonneg _)) inferInstance)
+    (SignedMeasure.measure_toSignedMeasure_isRegular
+      (μ := measureOfNonneg φ⁻ (negPart_nonneg _)) inferInstance)
 
 /-- The element of `M(K)` corresponding to a continuous functional on
 `C(K, ℝ)`. -/
@@ -418,6 +437,8 @@ theorem toDual_toMofK (φ : StrongDual ℝ C(K, ℝ)) :
 
 end StrongDual
 
+/-! ## Order and lattice structure -/
+
 omit [TopologicalSpace K] [CompactSpace K] [BorelSpace K] [T2Space K] in
 /-- For a non-negative signed measure, the Jordan negative part vanishes. -/
 private theorem jordan_negPart_eq_zero
@@ -443,54 +464,18 @@ private theorem signedMeasureFunctional_nonneg
     signedMeasureIntegral, hzero, integral_zero_measure, sub_zero]
   exact integral_nonneg (fun x => ContinuousMap.le_def.mp hf x)
 
-/-- The Jordan decomposition of `(measureOfNonneg φ hφ).toSignedMeasure`
-is `(measureOfNonneg φ hφ, 0)`. -/
-private theorem jordan_of_measureOfNonneg_toSignedMeasure
-    (φ : StrongDual ℝ C(K, ℝ)) (hφ : 0 ≤ φ) :
-    ((StrongDual.measureOfNonneg φ hφ).toSignedMeasure).toJordanDecomposition =
-      { posPart := StrongDual.measureOfNonneg φ hφ
-        negPart := 0
-        mutuallySingular := Measure.MutuallySingular.zero_right } := by
-  apply SignedMeasure.toJordanDecomposition_eq
-  change (StrongDual.measureOfNonneg φ hφ).toSignedMeasure =
-    (StrongDual.measureOfNonneg φ hφ).toSignedMeasure - (0 : Measure K).toSignedMeasure
-  rw [Measure.toSignedMeasure_zero, sub_zero]
-
 /-- A non-negative functional corresponds to a non-negative signed measure. -/
 private theorem toSignedMeasure_nonneg
     {φ : StrongDual ℝ C(K, ℝ)} (hφ : 0 ≤ φ) :
     0 ≤ StrongDual.toSignedMeasure φ := by
-  set ν : SignedMeasure K := (StrongDual.measureOfNonneg φ hφ).toSignedMeasure with hν
-  have hν_nonneg : 0 ≤ ν := Measure.zero_le_toSignedMeasure _
-  have hjd := jordan_of_measureOfNonneg_toSignedMeasure φ hφ
-  have hfunc : signedMeasureFunctional ν = φ := by
-    ext g
-    rw [signedMeasureFunctional_apply, signedMeasureIntegral]
-    change ∫ x, g x ∂ν.toJordanDecomposition.posPart -
-        ∫ x, g x ∂ν.toJordanDecomposition.negPart = φ g
-    rw [show ν.toJordanDecomposition.posPart = StrongDual.measureOfNonneg φ hφ from
-        by simpa [hν] using congrArg JordanDecomposition.posPart hjd,
-      show ν.toJordanDecomposition.negPart = 0 from
-        by simpa [hν] using congrArg JordanDecomposition.negPart hjd,
-      integral_zero_measure, sub_zero]
-    exact StrongDual.integral_measureOfNonneg φ hφ g
-  have hν_reg : ν.IsRegular := by
-    change ν.totalVariation.Regular
-    rw [hν, SignedMeasure.totalVariation, hjd]
-    change (StrongDual.measureOfNonneg φ hφ + 0).Regular
-    rw [add_zero]
-    infer_instance
-  have heq : StrongDual.toSignedMeasure φ = ν :=
-    signedMeasureFunctional_injective_of_regular
-      (StrongDual.isRegular_toSignedMeasure _) hν_reg
-      (by
-        calc
-          signedMeasureFunctional (StrongDual.toSignedMeasure φ)
-            = φ := by
-                simpa [MofK.toDual, StrongDual.toMofK] using StrongDual.toDual_toMofK φ
-          _ = signedMeasureFunctional ν := hfunc.symm)
-  rw [heq]
-  exact hν_nonneg
+  have heq : φ.toSignedMeasure = (φ.measureOfNonneg hφ).toSignedMeasure :=
+    signedMeasureFunctional_injective_of_regular φ.isRegular_toSignedMeasure
+      (SignedMeasure.measure_toSignedMeasure_isRegular inferInstance)
+      (ContinuousLinearMap.ext fun f ↦ by
+        rw [signedMeasureFunctional_apply, signedMeasureFunctional_apply,
+          StrongDual.toSignedMeasure_apply, signedMeasureIntegral_toSignedMeasure,
+          StrongDual.integral_measureOfNonneg])
+  exact (Measure.zero_le_toSignedMeasure _).trans_eq heq.symm
 
 /-- Passing to the dual functional and back recovers a regular signed measure. -/
 private theorem toSignedMeasure_signedMeasureFunctional
@@ -658,57 +643,17 @@ private theorem signedMeasureFunctional_abs
   rw [← posPart_add_negPart (signedMeasureFunctional μ), hpos, hneg,
     ← signedMeasureFunctional_add, posPart_add_negPart]
 
+/-! ## Equality of the total variation norm and the operator norm -/
+
 omit [T2Space K] in
 /-- For a non-negative signed measure, the associated functional has the same
 norm as the measure. -/
 private theorem norm_signedMeasureFunctional_of_nonneg
     {μ : SignedMeasure K} (hμ : 0 ≤ μ) :
     ‖signedMeasureFunctional μ‖ = ‖μ‖ := by
-  refine le_antisymm
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f =>
-      signedMeasureLinearMap_norm_bound μ f)
-    ?_
-  by_cases hK : Nonempty K
-  · let : Nonempty K := hK
-    have hzero : μ.toJordanDecomposition.negPart = 0 := jordan_negPart_eq_zero hμ
-    have h1 : (1 : C(K, ℝ)) = ContinuousMap.const K 1 := rfl
-    have hone_norm : ‖(1 : C(K, ℝ))‖ = 1 := by
-      exact (norm_one : ‖(1 : C(K, ℝ))‖ = 1)
-    have hjd : μ.toJordanDecomposition =
-        ⟨μ.toJordanDecomposition.posPart, 0,
-          Measure.MutuallySingular.zero_right⟩ := by
-      apply JordanDecomposition.ext <;> simp [hzero]
-    have heq : (μ.toJordanDecomposition.posPart.toSignedMeasure : SignedMeasure K) = μ := by
-      rw [show μ.toJordanDecomposition.posPart.toSignedMeasure
-          = μ.toJordanDecomposition.toSignedMeasure from by
-            conv_rhs => rw [hjd]
-            change _ = (_ : Measure K).toSignedMeasure - (0 : Measure K).toSignedMeasure
-            rw [Measure.toSignedMeasure_zero, sub_zero],
-        SignedMeasure.toSignedMeasure_toJordanDecomposition]
-    have hval : signedMeasureFunctional μ 1 = ‖μ‖ := by
-      rw [signedMeasureFunctional_apply, signedMeasureIntegral, hzero,
-        integral_zero_measure, sub_zero, h1]
-      simp only [ContinuousMap.const_apply, integral_const, smul_eq_mul, mul_one]
-      rw [SignedMeasure.norm_of_nonneg hμ]
-      conv_rhs => rw [← heq]
-      rw [Measure.toSignedMeasure_apply, ite_eq_left MeasurableSet.univ]
-    have hbound : ‖μ‖ = ‖signedMeasureFunctional μ 1‖ := by
-      rw [hval, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]
-    rw [hbound]
-    calc
-      ‖signedMeasureFunctional μ 1‖
-        ≤ ‖signedMeasureFunctional μ‖ * ‖(1 : C(K, ℝ))‖ :=
-          (signedMeasureFunctional μ).le_opNorm 1
-      _ = ‖signedMeasureFunctional μ‖ := by rw [hone_norm, mul_one]
-  · let : IsEmpty K := not_nonempty_iff.mp hK
-    have hnorm_zero : ‖μ‖ = 0 := by
-      rw [SignedMeasure.norm_of_nonneg hμ]
-      have h_univ : (Set.univ : Set K) = ∅ := by
-        ext x
-        exact isEmptyElim x
-      simp [h_univ]
-    rw [hnorm_zero]
-    exact norm_nonneg (signedMeasureFunctional μ)
+  simp [StrongDual.norm_eq_apply_one_of_nonneg (signedMeasureFunctional_nonneg hμ),
+    signedMeasureIntegral, SignedMeasure.norm_def, SignedMeasure.totalVariation,
+    jordan_negPart_eq_zero hμ, Measure.real]
 
 /-- The signed measure functional preserves the total variation norm on regular
 signed measures. -/
@@ -718,6 +663,8 @@ private theorem norm_signedMeasureFunctional
   rw [← norm_abs_eq_norm (signedMeasureFunctional μ),
     signedMeasureFunctional_abs hμ,
     norm_signedMeasureFunctional_of_nonneg (abs_nonneg μ), norm_abs_eq_norm]
+
+/-! ## The Banach lattice equivalence -/
 
 namespace MofK
 
