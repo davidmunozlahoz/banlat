@@ -36,6 +36,13 @@ end Positive
 
 namespace IsOrderBounded
 
+/-- The composition of order-bounded linear maps is order bounded. -/
+theorem comp {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] {g : Y →ₗ[ℝ] Z} {f : X →ₗ[ℝ] Y}
+    (hg : IsOrderBounded g) (hf : IsOrderBounded f) : IsOrderBounded (g.comp f) := by
+  exact fun x hx ↦ (hf x hx).elim fun y ⟨hy, hf⟩ ↦
+    (hg y hy).elim fun z ⟨hz, hg⟩ ↦ ⟨z, hz, fun w hw ↦ hg (f w) (hf w hw)⟩
+
 /-- The sum of order bounded operators is order bounded. -/
 theorem add {f g : X →ₗ[ℝ] Y} (hf : IsOrderBounded f)
     (hg : IsOrderBounded g) :
@@ -157,6 +164,18 @@ private theorem toLinearMap_injective :
       OrderBoundedHom X Y → X →ₗ[ℝ] Y) := fun _ _ h =>
   ext fun x => congrFun (congrArg DFunLike.coe h) x
 
+/-- Composition of order-bounded operators. -/
+def comp {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] (g : OrderBoundedHom Y Z) (f : OrderBoundedHom X Y) :
+    OrderBoundedHom X Z :=
+  ⟨g.toLinearMap.comp f.toLinearMap, g.isOrderBounded'.comp f.isOrderBounded'⟩
+
+/-- Evaluation of a composition of order-bounded operators. -/
+@[simp]
+theorem comp_apply {Z : Type*} [AddCommGroup Z] [Lattice Z] [IsOrderedAddMonoid Z]
+    [VectorLattice Z] (g : OrderBoundedHom Y Z) (f : OrderBoundedHom X Y) (x : X) :
+    g.comp f x = g (f x) := rfl
+
 /-- Bundle a positive linear operator as an `OrderBoundedHom`. -/
 def ofPositive (f : X →ₗ[ℝ] Y) (hf : Positive f) : OrderBoundedHom X Y :=
   ⟨f, hf.isOrderBounded⟩
@@ -230,5 +249,33 @@ instance :
     PosSMulMono ℝ (OrderBoundedHom X Y) where
   smul_le_smul_of_nonneg_left _ hr _ _ hfg := le_iff.mpr fun x hx =>
     smul_le_smul_of_nonneg_left (le_iff.mp hfg x hx) hr
+
+section Continuous
+
+variable {E F : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+  [BanachLattice E]
+  [NormedAddCommGroup F] [Lattice F] [IsOrderedAddMonoid F]
+  [NormedVectorLattice F]
+
+/-- The linear map sending an order-bounded operator to its underlying
+continuous linear map. -/
+noncomputable def toContinuousLinearMap :
+    OrderBoundedHom E F →ₗ[ℝ] (E →L[ℝ] F) where
+  toFun T := ⟨T.toLinearMap, T.isOrderBounded'.continuous⟩
+  map_add' _ _ := ContinuousLinearMap.ext (fun _ ↦ rfl)
+  map_smul' _ _ := ContinuousLinearMap.ext (fun _ ↦ rfl)
+
+/-- Passing to the continuous linear map preserves evaluation. -/
+@[simp]
+theorem toContinuousLinearMap_apply (T : OrderBoundedHom E F) (x : E) :
+    toContinuousLinearMap T x = T x := by
+  rfl
+
+/-- Passing to the continuous linear map is injective. -/
+theorem toContinuousLinearMap_injective :
+    Function.Injective (toContinuousLinearMap (E := E) (F := F)) := by
+  exact fun _ _ h ↦ OrderBoundedHom.ext (fun x ↦ DFunLike.congr_fun h x)
+
+end Continuous
 
 end OrderBoundedHom
